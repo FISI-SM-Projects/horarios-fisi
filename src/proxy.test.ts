@@ -71,4 +71,47 @@ describe("middleware proxy", () => {
     const res = await proxy(req, dummyEvent);
     expect(res.headers.get("location")).toBe("http://localhost:3000/direction");
   });
+
+  it("allows expired session on /sign-in and clears the cookie", async () => {
+    const expiredSession: SessionData = {
+      accessToken: "token-1",
+      refreshToken: "token-2",
+      expiresAt: Math.floor(Date.now() / 1000) - 60,
+      user: {
+        ldapUid: "adminuser",
+        email: "admin@unmsm.edu.pe",
+        name: "Admin User",
+        role: "admin",
+        institutionalRoles: ["ADMIN"],
+      },
+    };
+    const sealed = await sealSession(expiredSession);
+
+    const req = new NextRequest("http://localhost:3000/sign-in", {
+      headers: {
+        cookie: `${SESSION_COOKIE_NAME}=${sealed}`,
+      },
+    });
+
+    const res = await proxy(req, dummyEvent);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.cookies.get(SESSION_COOKIE_NAME)?.value).toBe("");
+    expect(res.cookies.get(SESSION_COOKIE_NAME)?.maxAge).toBe(0);
+  });
+
+  it("does not allow ?preview=true or /demo to bypass authentication", async () => {
+    const previewReq = new NextRequest(
+      "http://localhost:3000/teacher?preview=true",
+    );
+    const previewRes = await proxy(previewReq, dummyEvent);
+    expect(previewRes.headers.get("location")).toBe(
+      "http://localhost:3000/sign-in?preview=true",
+    );
+
+    const demoReq = new NextRequest("http://localhost:3000/demo");
+    const demoRes = await proxy(demoReq, dummyEvent);
+    expect(demoRes.headers.get("location")).toBe(
+      "http://localhost:3000/sign-in",
+    );
+  });
 });

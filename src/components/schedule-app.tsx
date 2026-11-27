@@ -221,18 +221,14 @@ function initialCourseId(payload: SchedulePayload, school: string) {
 
 export function ScheduleApp({
   initialData,
-  preview = false,
   view,
 }: {
   initialData?: SchedulePayload;
-  preview?: boolean;
   view: ViewKey;
 }) {
   const router = useRouter();
-  const endpoint = withBasePath(
-    preview ? "/api/schedule?preview=1" : "/api/schedule",
-  );
-  const useServerActions = Boolean(initialData) && !preview;
+  const endpoint = withBasePath("/api/schedule");
+  const useServerActions = Boolean(initialData);
   const [data, setData] = useState<SchedulePayload | null>(
     () => initialData ?? schedulePayloadCache.get(endpoint) ?? null,
   );
@@ -312,10 +308,10 @@ export function ScheduleApp({
   }, [endpoint, initialData, load]);
 
   useEffect(() => {
-    if (!preview && data && !data.onboarding.complete) {
+    if (data && !data.onboarding.complete) {
       router.replace("/onboarding");
     }
-  }, [data, preview, router]);
+  }, [data, router]);
 
   useEffect(() => {
     if (!data) {
@@ -444,7 +440,6 @@ export function ScheduleApp({
   const canUseAdmin = data.canUseAdmin;
   const canUseDirection = data.canUseDirection;
   const teacherMode = data.teacherMode;
-  const canSignOut = !preview;
   const approvedCount = data.teachers.filter(
     (teacher) => teacher.status === "aprobado",
   ).length;
@@ -1031,7 +1026,6 @@ export function ScheduleApp({
   return (
     <ScheduleFrame
       academicTerm={academicTerm}
-      canSignOut={canSignOut}
       canUseAdmin={canUseAdmin}
       canUseDirection={canUseDirection}
       completion={sidebarCompletion}
@@ -1145,20 +1139,16 @@ export function ScheduleApp({
 
 export function OnboardingRouteApp({
   initialData,
-  preview = false,
 }: {
   initialData?: SchedulePayload;
-  preview?: boolean;
 }) {
   const router = useRouter();
   const [data, setData] = useState<SchedulePayload | null>(
     () => initialData ?? null,
   );
   const [error, setError] = useState<string | null>(null);
-  const endpoint = withBasePath(
-    preview ? "/api/schedule?preview=1" : "/api/schedule",
-  );
-  const useServerActions = Boolean(initialData) && !preview;
+  const endpoint = withBasePath("/api/schedule");
+  const useServerActions = Boolean(initialData);
 
   useEffect(() => {
     if (initialData) {
@@ -1296,7 +1286,6 @@ function InstitutionalUserButton({
 
 function ScheduleFrame({
   academicTerm,
-  canSignOut,
   canUseAdmin,
   canUseDirection,
   children,
@@ -1310,7 +1299,6 @@ function ScheduleFrame({
   userName,
 }: {
   academicTerm: string;
-  canSignOut: boolean;
   canUseAdmin: boolean;
   canUseDirection: boolean;
   children: React.ReactNode;
@@ -1328,7 +1316,6 @@ function ScheduleFrame({
       <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
         <Sidebar collapsible="icon" className="border-sidebar-border">
           <AppSidebar
-            canSignOut={canSignOut}
             canUseAdmin={canUseAdmin}
             canUseDirection={canUseDirection}
             completion={completion}
@@ -1371,12 +1358,10 @@ function ScheduleFrame({
                 {roleLabel(currentRole)}
               </Badge>
               <ThemeToggle />
-              {canSignOut ? (
-                <InstitutionalUserButton
-                  name={userName}
-                  role={roleLabel(currentRole)}
-                />
-              ) : null}
+              <InstitutionalUserButton
+                name={userName}
+                role={roleLabel(currentRole)}
+              />
             </div>
           </header>
           <div className="min-h-0 flex-1 overflow-hidden bg-background">
@@ -1389,7 +1374,6 @@ function ScheduleFrame({
 }
 
 function AppSidebar({
-  canSignOut,
   canUseAdmin,
   canUseDirection,
   completion,
@@ -1399,7 +1383,6 @@ function AppSidebar({
   selectedView,
   userName,
 }: {
-  canSignOut: boolean;
   canUseAdmin: boolean;
   canUseDirection: boolean;
   completion: number;
@@ -1531,28 +1514,26 @@ function AppSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      {canSignOut ? (
-        <SidebarFooter className="border-sidebar-border border-t p-3">
-          <Button
-            variant="outline"
-            className="w-full border-sidebar-border bg-transparent text-sidebar-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
-            onClick={async () => {
-              try {
-                await fetch(withBasePath("/api/auth/logout"), {
-                  method: "POST",
-                });
-              } finally {
-                window.location.href = withBasePath("/sign-in");
-              }
-            }}
-          >
-            <span className="group-data-[collapsible=icon]:hidden">
-              Cerrar sesión
-            </span>
-            <LogOut className="hidden group-data-[collapsible=icon]:block size-4" />
-          </Button>
-        </SidebarFooter>
-      ) : null}
+      <SidebarFooter className="border-sidebar-border border-t p-3">
+        <Button
+          variant="outline"
+          className="w-full border-sidebar-border bg-transparent text-sidebar-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+          onClick={async () => {
+            try {
+              await fetch(withBasePath("/api/auth/logout"), {
+                method: "POST",
+              });
+            } finally {
+              window.location.href = withBasePath("/sign-in");
+            }
+          }}
+        >
+          <span className="group-data-[collapsible=icon]:hidden">
+            Cerrar sesión
+          </span>
+          <LogOut className="hidden group-data-[collapsible=icon]:block size-4" />
+        </Button>
+      </SidebarFooter>
     </>
   );
 }

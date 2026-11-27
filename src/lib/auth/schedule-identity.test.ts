@@ -1,9 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  isAppRole,
-  localPreviewIdentity,
-  resolveScheduleIdentity,
-} from "./schedule-identity";
+import { isAppRole, resolveScheduleIdentity } from "./schedule-identity";
 
 describe("schedule-identity", () => {
   it("validates app roles correctly", () => {
@@ -13,17 +9,8 @@ describe("schedule-identity", () => {
     expect(isAppRole("other")).toBe(false);
   });
 
-  it("returns preview identity when preview flag is true in dev", async () => {
-    const identity = await resolveScheduleIdentity({ preview: true });
-    expect(identity).not.toBeNull();
-    expect(identity?.ldapUid).toBe("local-preview");
-    expect(identity?.preview).toBe(true);
-  });
-
-  it("provides standard localPreviewIdentity", () => {
-    const preview = localPreviewIdentity();
-    expect(preview.ldapUid).toBe("local-preview");
-    expect(preview.email).toBe("preview@unmsm.edu.pe");
-    expect(preview.preview).toBe(true);
+  it("returns null when there is no request session context", async () => {
+    const identity = await resolveScheduleIdentity();
+    expect(identity).toBeNull();
   });
 });

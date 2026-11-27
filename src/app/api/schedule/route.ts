@@ -2,10 +2,9 @@ import { type NextRequest, NextResponse } from "next/server";
 import { runScheduleAction } from "@/lib/api/schedule-action-runner";
 import { resolveScheduleIdentity } from "@/lib/auth/schedule-identity";
 import { getSchedulePayload } from "@/lib/data/schedule-db";
-import type { ScheduleIdentity } from "@/lib/domain/types";
 
-export async function GET(request: NextRequest) {
-  const identity = await resolveIdentity(request);
+export async function GET() {
+  const identity = await resolveScheduleIdentity();
   if (!identity) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -13,7 +12,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const identity = await resolveIdentity(request);
+  const identity = await resolveScheduleIdentity();
   if (!identity) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -31,15 +30,4 @@ export async function PATCH(request: NextRequest) {
     );
   }
   return NextResponse.json(result.data);
-}
-
-async function resolveIdentity(
-  request: NextRequest,
-): Promise<ScheduleIdentity | null> {
-  const isDev =
-    (process.env.NODE_ENV as string) === "dev" ||
-    process.env.NODE_ENV === "development" ||
-    process.env.NODE_ENV !== "production";
-  const preview = isDev && request.nextUrl.searchParams.get("preview") === "1";
-  return resolveScheduleIdentity({ preview });
 }

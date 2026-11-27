@@ -3,12 +3,10 @@ import {
   ALLOWED_AVAILABILITY_BLOCKS,
   type ContractKey,
   type Course,
-  contractRules,
   courseCatalog,
   type DayKey,
   days,
   departments,
-  hours,
   normalizeDepartment,
   schools,
   seedTeachers,
@@ -658,9 +656,6 @@ export async function seedScheduleData({
 export async function getSchedulePayload(
   identity: ScheduleIdentity,
 ): Promise<SchedulePayload> {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureSeeded();
   const user = await ensureUser(identity);
   const officialProfile = await linkOfficialTeacherProfile(identity);
@@ -732,9 +727,6 @@ export async function completeOnboarding(
   identity: ScheduleIdentity,
   onboarding: Omit<Onboarding, "complete">,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureSeeded();
   const validated = validateOnboarding(onboarding, await readDepartments());
   const sql = getSql();
@@ -890,9 +882,6 @@ export async function setContract(
   identity: ScheduleIdentity,
   contract: ContractKey,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensurePeriodOpen();
   const sql = getSql();
   const workspace = await getWritableTeacherWorkspace(identity);
@@ -930,9 +919,6 @@ export async function setAvailability(
   identity: ScheduleIdentity,
   availability: string[],
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensurePeriodOpen();
   const workspace = await getWritableTeacherWorkspace(identity);
   const uniqueRequested = new Set(availability);
@@ -973,9 +959,6 @@ export async function setAvailability(
 }
 
 export async function addCourse(identity: ScheduleIdentity, courseId: string) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   const workspace = await getWritableTeacherWorkspace(identity);
   if (workspace.sandbox) {
     return addCourseToSandbox(identity, workspace.profile.id, courseId);
@@ -993,9 +976,6 @@ export async function assignTeacherCourse(
   teacherId: string,
   courseId: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureTeacherReviewAccess(identity, teacherId);
   return addCourseToTeacher(
     identity,
@@ -1076,9 +1056,6 @@ export async function createCourse(
   identity: ScheduleIdentity,
   input: CourseInput,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureAdmin(identity);
   const name = input.name.trim();
   const school = input.school.trim();
@@ -1112,9 +1089,6 @@ export async function setCourseActive(
   courseId: string,
   active: boolean,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureAdmin(identity);
   const sql = getSql();
   const rows = (await sql.query(
@@ -1139,9 +1113,6 @@ export async function setAcademicTerm(
   identity: ScheduleIdentity,
   academicTerm: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureAdmin(identity);
   const normalizedTerm = academicTerm.trim();
   if (normalizedTerm.length < 4 || normalizedTerm.length > 24) {
@@ -1170,9 +1141,6 @@ export async function setUserAccess(
   role: AppRole,
   departmentOrSchool: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await validateUserAccessChange(
     identity,
     targetUserId,
@@ -1223,9 +1191,6 @@ export async function validateUserAccessChange(
   role: AppRole,
   departmentOrSchool: string,
 ) {
-  if (identity.preview) {
-    return;
-  }
   await ensureAdmin(identity);
   const normalizedDepartment =
     role === "admin" || role === "direccion"
@@ -1263,9 +1228,6 @@ export async function removeCourse(
   identity: ScheduleIdentity,
   courseId: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   const workspace = await getWritableTeacherWorkspace(identity);
   if (workspace.sandbox) {
     return removeCourseFromSandbox(identity, workspace.profile.id, courseId);
@@ -1283,9 +1245,6 @@ export async function unassignTeacherCourse(
   teacherId: string,
   courseId: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureTeacherReviewAccess(identity, teacherId);
   return removeCourseFromTeacher(
     identity,
@@ -1356,9 +1315,6 @@ export async function observeSchedule(
   teacherId: string,
   note: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureTeacherReviewAccess(identity, teacherId);
   await ensurePeriodOpen();
   const normalizedNote = note.trim();
@@ -1388,9 +1344,6 @@ export async function approveSchedule(
   identity: ScheduleIdentity,
   teacherId: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureTeacherReviewAccess(identity, teacherId);
   await ensurePeriodOpen();
   const profile = await readTeacher(teacherId);
@@ -1427,9 +1380,6 @@ export async function approveSchedule(
 }
 
 export async function submitSchedule(identity: ScheduleIdentity) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensurePeriodOpen();
   const sql = getSql();
   const workspace = await getWritableTeacherWorkspace(identity);
@@ -1474,9 +1424,6 @@ export async function submitSchedule(identity: ScheduleIdentity) {
 }
 
 export async function requestScheduleReopen(identity: ScheduleIdentity) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensurePeriodOpen();
   const sql = getSql();
   const workspace = await getWritableTeacherWorkspace(identity);
@@ -1525,9 +1472,6 @@ export async function authorizeScheduleReopen(
   identity: ScheduleIdentity,
   teacherId: string,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureTeacherReviewAccess(identity, teacherId);
   await ensurePeriodOpen();
   const sql = getSql();
@@ -1559,9 +1503,6 @@ export async function setPeriodClosed(
   identity: ScheduleIdentity,
   closed: boolean,
 ) {
-  if (identity.preview) {
-    return getPreviewPayload(identity);
-  }
   await ensureAdmin(identity);
   const sql = getSql();
   if (closed) {
@@ -1735,22 +1676,6 @@ export async function importCourses(
     files: CourseImportFileInput[];
   },
 ): Promise<CourseImportResponse> {
-  if (identity.preview) {
-    const payload = getPreviewPayload(identity);
-    return {
-      ok: true,
-      applied: false,
-      totalRows: 0,
-      filesCount: input.files.length,
-      newCoursesCount: 0,
-      updatedCoursesCount: 0,
-      consolidatedCoursesCount: 0,
-      errors: [],
-      warnings: ["La importación real está desactivada en vista local."],
-      preview: [],
-      payload,
-    };
-  }
   await ensureAdmin(identity);
   if (input.apply) {
     await ensurePeriodOpen();
@@ -2010,114 +1935,6 @@ function slugifyCourseId(value: string) {
   return normalized || `curso-${Date.now()}`;
 }
 
-function getPreviewPayload(identity: ScheduleIdentity): SchedulePayload {
-  const profile = seedTeachers[0];
-  const uid = identity.ldapUid || identity.clerkUserId || "local-preview";
-  return {
-    currentUserId: uid,
-    profile,
-    teacherMode: "preview",
-    teachers: seedTeachers,
-    users: [
-      {
-        ldapUid: "local-preview",
-        clerkUserId: "local-preview",
-        email: "preview@unmsm.edu.pe",
-        name: identity.name,
-        imageUrl: "",
-        role: "admin",
-        institutionalRoles: ["ADMIN"],
-        accountStatus: "ACTIVO",
-        department: "NA",
-        school: "NA",
-        onboardingComplete: true,
-        lastSeenAt: new Date().toISOString(),
-        teacherCode: "PREVIEW",
-        teacherCategory: "Admin",
-        academicDegree: "No aplica",
-        teacherStatus: null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      {
-        ldapUid: seedTeachers[0].id,
-        clerkUserId: seedTeachers[0].id,
-        email: seedTeachers[0].email,
-        imageUrl: "",
-        name: seedTeachers[0].name,
-        role: "docente",
-        institutionalRoles: ["DOCENTE"],
-        accountStatus: "ACTIVO",
-        department: "SW",
-        school: "SW",
-        onboardingComplete: true,
-        lastSeenAt: new Date().toISOString(),
-        teacherCode: seedTeachers[0].teacherCode,
-        teacherCategory: seedTeachers[0].category,
-        academicDegree: seedTeachers[0].academicDegree,
-        teacherStatus: seedTeachers[0].status,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      {
-        ldapUid: seedTeachers[2].id,
-        clerkUserId: seedTeachers[2].id,
-        email: seedTeachers[2].email,
-        imageUrl: "",
-        name: seedTeachers[2].name,
-        role: "docente",
-        institutionalRoles: ["DOCENTE"],
-        accountStatus: "ACTIVO",
-        department: "CC",
-        school: "CC",
-        onboardingComplete: true,
-        lastSeenAt: new Date().toISOString(),
-        teacherCode: seedTeachers[2].teacherCode,
-        teacherCategory: seedTeachers[2].category,
-        academicDegree: seedTeachers[2].academicDegree,
-        teacherStatus: seedTeachers[2].status,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-    ],
-    catalog: courseCatalog,
-    schools,
-    departments,
-    settings: {
-      academicTerm: defaultAcademicTerm,
-      periodClosed: false,
-    },
-    events: [
-      {
-        id: 1,
-        teacherId: seedTeachers[0].id,
-        actorUserId: "preview-director",
-        actorName: "Dirección",
-        eventType: "teacher.submitted_schedule",
-        metadata: { submittedAt: "03 Jun 2026, 18:12" },
-        createdAt: new Date().toISOString(),
-      },
-      {
-        id: 2,
-        teacherId: seedTeachers[1].id,
-        actorUserId: "preview-director",
-        actorName: "Dirección",
-        eventType: "director.approved_schedule",
-        metadata: { approvedAt: "03 Jun 2026, 18:20" },
-        createdAt: new Date().toISOString(),
-      },
-    ],
-    onboarding: {
-      role: "admin",
-      school: "Ing. de Sistemas",
-      code: "PREVIEW",
-      complete: true,
-    },
-    canUseAdmin: true,
-    canUseDirection: true,
-    userName: identity.name,
-  };
-}
 
 async function ensureUser(identity: ScheduleIdentity) {
   const sql = getSql();
@@ -2185,9 +2002,6 @@ async function ensureTeacherProfile(
   profileId: string,
   identity: ScheduleIdentity,
 ) {
-  if (identity.preview) {
-    return seedTeachers[0];
-  }
   const officialProfile = await linkOfficialTeacherProfile(identity);
   if (officialProfile) {
     return officialProfile;
@@ -2213,9 +2027,6 @@ async function ensureTeacherProfile(
 }
 
 async function linkOfficialTeacherProfile(identity: ScheduleIdentity) {
-  if (identity.preview) {
-    return seedTeachers[0];
-  }
   const uid = identity.ldapUid || identity.clerkUserId || "";
   const sql = getSql();
   const officialRows = (await sql.query(
@@ -2642,9 +2453,6 @@ async function recordEvent(
   eventType: string,
   metadata: Record<string, unknown> = {},
 ) {
-  if (identity.preview) {
-    return;
-  }
   const sql = getSql();
   const actorId = identity.ldapUid || identity.clerkUserId || "";
   await sql.query(

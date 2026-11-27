@@ -52,8 +52,7 @@ export async function resetDb(sql: SqlClient) {
   `);
 }
 
-// makeIdentity builds a non-preview ScheduleIdentity for use in tests.
-// preview is explicitly false so writes go through to the database.
+// makeIdentity builds a ScheduleIdentity for use in tests.
 export function makeIdentity(
   overrides: Partial<ScheduleIdentity> & { role?: AppRole } = {},
 ): ScheduleIdentity {
@@ -63,7 +62,6 @@ export function makeIdentity(
     clerkUserId: uid,
     email: "test@unmsm.edu.pe",
     name: "Test User",
-    preview: false,
     ...overrides,
   };
 }

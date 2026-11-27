@@ -3,7 +3,11 @@ import {
   type NextRequest,
   NextResponse,
 } from "next/server";
-import { SESSION_COOKIE_NAME, unsealSession } from "@/lib/auth/session";
+import {
+  getSessionCookieOptions,
+  SESSION_COOKIE_NAME,
+  unsealSession,
+} from "@/lib/auth/session";
 
 function isPublicPath(pathname: string): boolean {
   return (
@@ -11,15 +15,9 @@ function isPublicPath(pathname: string): boolean {
     pathname.startsWith("/sign-in") ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/health") ||
-    pathname.startsWith("/opengraph-image") ||
-    pathname.startsWith("/demo")
+    pathname.startsWith("/opengraph-image")
   );
 }
-
-const isDev =
-  (process.env.NODE_ENV as string) === "dev" ||
-  process.env.NODE_ENV === "development" ||
-  process.env.NODE_ENV !== "production";
 
 export default async function proxy(
   request: NextRequest,
@@ -29,16 +27,32 @@ export default async function proxy(
 
   const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = sessionCookie ? await unsealSession(sessionCookie) : null;
+  const isExpired = session
+    ? session.expiresAt < Math.floor(Date.now() / 1000)
+    : false;
 
-  // Authenticated user trying to access /sign-in should be redirected to their role portal
-  if (session && pathname.startsWith("/sign-in")) {
-    const destination =
-      session.user.role === "admin" || session.user.role === "direccion"
-        ? "/direction"
-        : "/teacher";
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = destination;
-    return NextResponse.redirect(redirectUrl);
+  // Authenticated user with non-expired access token trying to access /sign-in
+  // should be redirected to their role portal. If expired, clear the cookie and
+  // allow /sign-in to avoid a redirect loop when refresh fails.
+  if (pathname.startsWith("/sign-in")) {
+    if (session && !isExpired) {
+      const destination =
+        session.user.role === "admin" || session.user.role === "direccion"
+          ? "/direction"
+          : "/teacher";
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = destination;
+      return NextResponse.redirect(redirectUrl);
+    }
+
+    const response = NextResponse.next();
+    if (sessionCookie) {
+      response.cookies.set(SESSION_COOKIE_NAME, "", {
+        ...getSessionCookieOptions(),
+        maxAge: 0,
+      });
+    }
+    return response;
   }
 
   // Public routes allowed without authentication
@@ -46,16 +60,18 @@ export default async function proxy(
     return NextResponse.next();
   }
 
-  // Allow development bypass if explicitly configured via header/cookie or dev preview flag
-  if (isDev && request.nextUrl.searchParams.get("preview") === "true") {
-    return NextResponse.next();
-  }
-
   // Protected route accessed without valid session -> redirect to /sign-in
   if (!session) {
     const signInUrl = request.nextUrl.clone();
     signInUrl.pathname = "/sign-in";
-    return NextResponse.redirect(signInUrl);
+    const response = NextResponse.redirect(signInUrl);
+    if (sessionCookie) {
+      response.cookies.set(SESSION_COOKIE_NAME, "", {
+        ...getSessionCookieOptions(),
+        maxAge: 0,
+      });
+    }
+    return response;
   }
 
   return NextResponse.next();

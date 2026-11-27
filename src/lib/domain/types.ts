@@ -15,7 +15,6 @@ export type ScheduleIdentity = {
   email: string;
   imageUrl?: string;
   name: string;
-  preview?: boolean;
   role?: AppRole;
   institutionalRoles?: string[];
   /** @deprecated use ldapUid */
@@ -64,7 +63,7 @@ export type ScheduleUser = {
 export type SchedulePayload = {
   currentUserId: string;
   profile: TeacherProfile;
-  teacherMode: "official" | "sandbox" | "administrative" | "preview";
+  teacherMode: "official" | "sandbox" | "administrative";
   teachers: TeacherProfile[];
   users: ScheduleUser[];
   catalog: Course[];

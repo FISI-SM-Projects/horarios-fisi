@@ -158,14 +158,12 @@ async function runAction(
     ) {
       throw new ScheduleError("Usuario no válido.", 400);
     }
-    if (!identity.preview) {
-      await validateUserAccessChange(
-        identity,
-        body.userId,
-        body.role,
-        departmentOrSchool,
-      );
-    }
+    await validateUserAccessChange(
+      identity,
+      body.userId,
+      body.role,
+      departmentOrSchool,
+    );
     return setUserAccess(identity, body.userId, body.role, departmentOrSchool);
   }
   if (body.action === "setPeriodClosed") {
