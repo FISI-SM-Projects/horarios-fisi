@@ -1,4 +1,7 @@
-# ADR 0004: Institutional LDAP Authentication via Microservice and Next.js BFF
+# ADR 0004: Institutional LDAP Authentication via Microservice and Next.js BFF (SUPERSEDED)
+
+> [!NOTE]
+> This decision has been superseded by [ADR 0005: Centralized Institutional Authentication via Keycloak OIDC and Next.js BFF](./0005-keycloak-oidc-auth.md).
 
 ## Context
 

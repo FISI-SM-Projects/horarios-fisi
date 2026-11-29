@@ -37,7 +37,7 @@ flowchart TB
     end
 
     subgraph Auth["Authentication"]
-        K["av-auth-microservice\n(Institutional LDAP)"]
+        K["Keycloak 26 + OpenLDAP\n(Institutional OIDC)"]
         L["src/proxy.ts\n(Next.js 16 middleware)"]
         M["POST /api/auth/login\n(JIT syncs app_users)"]
     end
@@ -58,19 +58,20 @@ flowchart TB
 
 ## Authentication and role flow
 
-The faculty microservice `av-auth-microservice` acts as the central institutional identity provider connected to the UNMSM LDAP directory.
+**Keycloak 26.8.2** (integrated with the UNMSM **OpenLDAP** directory) acts as the central institutional identity provider via OIDC (`realm: aula-virtual-fisi-pregrado`, confidential client `sagd-horario-docentes`).
 
 Authentication and session lifecycle are managed using a Next.js Backend-For-Frontend (BFF) approach:
-1. The browser submits LDAP credentials (`identifier`, `password`) to Next.js route `/api/auth/login`.
-2. Next.js calls `POST /api/v1/auth/login` on `av-auth-microservice` with `systemCode: "HORARIOS_FISI"`.
-3. If valid, the user's institutional roles are mapped into an effective application role (`admin`, `direccion`, `docente`).
-4. Next.js executes Just-In-Time (JIT) synchronization into `app_users` and provisions `teacher_profiles`.
-5. An encrypted HTTP-only session cookie (`horarios_session`) is sealed using AES-GCM and `AUTH_SESSION_SECRET`. The client browser never touches JWT tokens.
+
+1. The browser submits institutional credentials (`username`, `password`) to Next.js route `/api/auth/login`.
+2. Next.js normalizes the LDAP username and calls Keycloak `POST /realms/{realm}/protocol/openid-connect/token` (`grant_type=password`, `scope=openid profile email`).
+3. Next.js decodes the OIDC claims, verifies the required client role `sagd-horario-docentes:ACCESS` in `resource_access`, and maps institutional roles into an effective application role (`admin`, `direccion`, `docente`).
+4. Next.js executes Just-In-Time (JIT) synchronization into `app_users` (keyed by `ldap_uid`) and links matching records in `teacher_profiles`.
+5. An encrypted HTTP-only session cookie (`horarios_session`) is sealed using AES-GCM and `AUTH_SESSION_SECRET`, and refreshed silently via `grant_type=refresh_token`. The client browser never touches JWT tokens.
 
 The three roles and their permissions:
 
 | Role | Institutional Source | Can do |
-|---|---|---|
+| --- | --- | --- |
 | `docente` | `DOCENTE` | Register their own availability and courses, submit their profile for review |
 | `direccion` | `DIRECTOR_ESCUELA`, `DEPARTAMENTO` | View all teacher profiles, approve them, flag them, and close/reopen the period |
 | `admin` | `ADMIN` | Everything `direccion` can do, plus user management, schools, course catalog, and audit |
@@ -81,7 +82,7 @@ Summarized here; details in each ADR:
 
 - **Next.js full-stack** (`docs/adr/0001-nextjs-fullstack.md`): one repository, short feedback loop, Server Components; a separate Spring Boot backend was ruled out because the need was extensibility, not horizontal scale.
 - **Postgres with raw SQL** (`docs/adr/0002-postgres-raw-sql.md`): Local PostgreSQL 18 with standard `pg` driver, connection pooling, and parameterized SQL; no ORM to keep SQL transparent and didactic.
-- **Institutional LDAP via BFF** (`docs/adr/0004-institutional-ldap-auth.md`): `av-auth-microservice` for LDAP authentication with encrypted Next.js BFF session cookies. (Supersedes `0003-clerk-roles.md`).
+- **Keycloak OIDC via BFF** (`docs/adr/0005-keycloak-oidc-auth.md`): Keycloak 26 + OpenLDAP for OIDC authentication with encrypted Next.js BFF session cookies. (Supersedes `0004-institutional-ldap-auth.md` and `0003-clerk-roles.md`).
 
 ## Operations
 
@@ -89,19 +90,20 @@ Summarized here; details in each ADR:
 bun run check
 ```
 
-Runs Biome (lint and format), schedule-rule tests, and a production build. Requires environment variables; in CI placeholder values are used:
+Runs Biome (lint and format), TypeScript checks, unit tests, and a production build. Requires environment variables; in CI placeholder values are used:
 
 ```bash
-export AUTH_SERVICE_URL=http://localhost:5000
-export AUTH_SYSTEM_CODE=HORARIOS_FISI
+export NEXT_PUBLIC_APP_URL=https://aulavirtualsistemas.unmsm.edu.pe/sagd-horario-docentes
+export KEYCLOAK_URL=http://localhost:8080/auth
+export KEYCLOAK_REALM=aula-virtual-fisi-pregrado-dev
+export KEYCLOAK_CLIENT_ID=sagd-horario-docentes
+export KEYCLOAK_CLIENT_SECRET=ci-test-keycloak-client-secret
 export AUTH_SESSION_SECRET=ci_test_session_secret_fisi_32_chars
-export DIRECTION_ACCESS_CODE=ci-direction-code
-export DIRECTION_EMAIL_ALLOWLIST=direccion@unmsm.edu.pe
 bun run check
 ```
 
 ```bash
-bun run smoke https://horarios-unmsm.vercel.app
+bun run smoke https://aulavirtualsistemas.unmsm.edu.pe/sagd-horario-docentes
 ```
 
 Validates protected routes and authentication state of the deployment.
