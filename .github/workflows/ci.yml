@@ -14,11 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: "1"
-      AUTH_SERVICE_URL: http://localhost:5000
-      AUTH_SYSTEM_CODE: HORARIOS_FISI
+      NEXT_PUBLIC_APP_URL: https://aulavirtualsistemas.unmsm.edu.pe/sagd-horario-docentes
+      KEYCLOAK_URL: http://localhost:8080/auth
+      KEYCLOAK_REALM: aula-virtual-fisi-pregrado-dev
+      KEYCLOAK_CLIENT_ID: sagd-horario-docentes
+      KEYCLOAK_CLIENT_SECRET: ci-test-keycloak-client-secret
       AUTH_SESSION_SECRET: test_ci_auth_session_secret_fisi_32_chars
-      DIRECTION_ACCESS_CODE: ci-direction-code
-      DIRECTION_EMAIL_ALLOWLIST: direccion@unmsm.edu.pe
     steps:
       - name: Checkout
         uses: actions/checkout@v5

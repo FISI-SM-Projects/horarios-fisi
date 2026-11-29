@@ -1,5 +1,9 @@
 import { Pool, type QueryResultRow } from "pg";
 import {
+  buildCourseImport,
+  type CourseImportFileInput,
+} from "@/lib/domain/course-import";
+import {
   ALLOWED_AVAILABILITY_BLOCKS,
   type ContractKey,
   type Course,
@@ -17,13 +21,8 @@ import {
   courseAssignmentState,
   validateTeacherRules,
 } from "@/lib/domain/schedule-rules";
-import {
-  buildCourseImport,
-  type CourseImportFileInput,
-} from "@/lib/domain/course-import";
 import type {
   AppRole,
-  ClerkUserSyncInput,
   CourseImportResponse,
   InstitutionalUserSyncInput,
   Onboarding,
@@ -229,32 +228,6 @@ export function getSql(connectionString?: string): SqlClient {
 export async function ensureScheduleSchema() {
   const sql = getSql();
   await sql.query(`
-    do $$
-    begin
-      if exists (
-        select 1 from information_schema.columns 
-        where table_name = 'app_users' and column_name = 'clerk_user_id'
-      ) then
-        alter table app_users rename column clerk_user_id to ldap_uid;
-      end if;
-      if exists (
-        select 1 from information_schema.columns 
-        where table_name = 'teacher_profiles' and column_name = 'clerk_user_id'
-      ) then
-        alter table teacher_profiles rename column clerk_user_id to ldap_uid;
-      end if;
-      if exists (
-        select 1 from information_schema.columns 
-        where table_name = 'app_users' and column_name = 'school'
-      ) and not exists (
-        select 1 from information_schema.columns 
-        where table_name = 'app_users' and column_name = 'department'
-      ) then
-        alter table app_users rename column school to department;
-      end if;
-    end $$;
-  `);
-  await sql.query(`
     create table if not exists app_users (
       ldap_uid text primary key,
       code text not null default '',
@@ -364,14 +337,6 @@ export async function ensureScheduleSchema() {
   await sql.query(
     "alter table app_users add column if not exists last_seen_at timestamptz",
   );
-  await sql.query("alter table app_users drop column if exists auth_user_id");
-  await sql.query(
-    "alter table app_users drop column if exists auth_account_id",
-  );
-  await sql.query(
-    "alter table app_users drop column if exists institutional_roles",
-  );
-  await sql.query("alter table app_users drop column if exists school");
   await sql.query(
     "alter table app_users add column if not exists account_status text not null default 'ACTIVO'",
   );
@@ -670,10 +635,7 @@ export async function getSchedulePayload(
     sandboxProfile ??
     (canUseDirection
       ? administrativeProfile(user)
-      : await ensureTeacherProfile(
-          identity.ldapUid || identity.clerkUserId || "",
-          identity,
-        ));
+      : await ensureTeacherProfile(identity.ldapUid, identity));
   const teacherMode = officialProfile
     ? "official"
     : sandboxProfile
@@ -701,7 +663,7 @@ export async function getSchedulePayload(
       : readScheduleEvents(profile.id),
   ]);
   return {
-    currentUserId: identity.ldapUid || identity.clerkUserId || "",
+    currentUserId: identity.ldapUid,
     profile,
     teacherMode,
     teachers,
@@ -731,7 +693,7 @@ export async function completeOnboarding(
   const validated = validateOnboarding(onboarding, await readDepartments());
   const sql = getSql();
   await ensureUser(identity);
-  const userId = identity.ldapUid || identity.clerkUserId || "";
+  const userId = identity.ldapUid;
   await sql.query(
     `
       update app_users
@@ -773,12 +735,12 @@ export async function syncInstitutionalUser(input: InstitutionalUserSyncInput) {
   )) as { teacher_code: string | null; department: string | null }[];
   const teacherCode =
     officialRows[0]?.teacher_code?.trim() || input.code?.trim() || "";
-  const rawDepartment = input.department ?? input.school;
+  const rawDepartment = input.department;
   const isAdministrative = input.role === "admin" || input.role === "direccion";
   const teacherDepartment = isAdministrative
     ? "NA"
     : normalizeDepartment(officialRows[0]?.department ?? rawDepartment);
-  const uid = input.ldapUid || input.clerkUserId || "";
+  const uid = input.ldapUid ?? "";
   const rows = (await sql.query(
     `
       insert into app_users (
@@ -860,22 +822,14 @@ export async function syncInstitutionalUser(input: InstitutionalUserSyncInput) {
     `,
     [uid, input.email, teacherDepartment, teacherCode],
   );
-  return { ldapUid: rows[0].ldap_uid, clerkUserId: rows[0].ldap_uid };
-}
-
-export async function syncClerkUser(input: ClerkUserSyncInput) {
-  return syncInstitutionalUser(input);
+  return { ldapUid: rows[0].ldap_uid };
 }
 
 export async function deleteInstitutionalUser(ldapUid: string) {
   await ensureSeeded();
   const sql = getSql();
   await sql.query("delete from app_users where ldap_uid = $1", [ldapUid]);
-  return { ldapUid, clerkUserId: ldapUid };
-}
-
-export async function deleteClerkUser(clerkUserId: string) {
-  return deleteInstitutionalUser(clerkUserId);
+  return { ldapUid };
 }
 
 export async function setContract(
@@ -1200,7 +1154,7 @@ export async function validateUserAccessChange(
   if (!departmentOptions.includes(normalizedDepartment)) {
     throw new ScheduleError("Departamento no válido.");
   }
-  const currentUid = identity.ldapUid || identity.clerkUserId || "";
+  const currentUid = identity.ldapUid;
   const sql = getSql();
   const rows = (await sql.query(
     "select ldap_uid, role from app_users where ldap_uid = $1 limit 1",
@@ -1358,7 +1312,7 @@ export async function approveSchedule(
   }
   const approvedAt = formatTimestamp();
   const sql = getSql();
-  const actorId = identity.ldapUid || identity.clerkUserId || "";
+  const actorId = identity.ldapUid;
   const result = (await sql.query(
     `
       with updated as (
@@ -1401,7 +1355,7 @@ export async function submitSchedule(identity: ScheduleIdentity) {
     );
     return getSchedulePayload(identity);
   }
-  const actorId = identity.ldapUid || identity.clerkUserId || "";
+  const actorId = identity.ldapUid;
   await sql.query(
     `
       with updated as (
@@ -1451,7 +1405,7 @@ export async function requestScheduleReopen(identity: ScheduleIdentity) {
     return getSchedulePayload(identity);
   }
 
-  const actorId = identity.ldapUid || identity.clerkUserId || "";
+  const actorId = identity.ldapUid;
   await sql.query(
     `
       with updated as (
@@ -1476,7 +1430,7 @@ export async function authorizeScheduleReopen(
   await ensurePeriodOpen();
   const sql = getSql();
   const authorizedAt = formatTimestamp();
-  const actorId = identity.ldapUid || identity.clerkUserId || "";
+  const actorId = identity.ldapUid;
 
   const result = (await sql.query(
     `
@@ -1546,7 +1500,6 @@ async function ensureSeeded() {
 }
 
 async function prepareScheduleData() {
-  const sql = getSql();
   if (process.env.NODE_ENV === "production") {
     const verification = await verifyScheduleSchema();
     const missing = Object.entries(verification)
@@ -1682,9 +1635,9 @@ export async function importCourses(
   }
 
   const sql = getSql();
-  const existingRows = (await sql.query(
-    "select id from courses",
-  )) as { id: string }[];
+  const existingRows = (await sql.query("select id from courses")) as {
+    id: string;
+  }[];
   const existingCourseIds = new Set(existingRows.map((row) => row.id));
 
   const result = buildCourseImport({
@@ -1850,7 +1803,6 @@ async function readUsers(): Promise<ScheduleUser[]> {
   `)) as AppUserRow[];
   return rows.map((row) => ({
     ldapUid: row.ldap_uid,
-    clerkUserId: row.ldap_uid,
     email: row.email,
     imageUrl: row.image_url || undefined,
     name: row.name,
@@ -1935,10 +1887,9 @@ function slugifyCourseId(value: string) {
   return normalized || `curso-${Date.now()}`;
 }
 
-
 async function ensureUser(identity: ScheduleIdentity) {
   const sql = getSql();
-  const uid = identity.ldapUid || identity.clerkUserId || "";
+  const uid = identity.ldapUid;
   const rows = (await sql.query(
     `
       insert into app_users (ldap_uid, email, name, image_url, role, code, department, last_seen_at)
@@ -2027,7 +1978,7 @@ async function ensureTeacherProfile(
 }
 
 async function linkOfficialTeacherProfile(identity: ScheduleIdentity) {
-  const uid = identity.ldapUid || identity.clerkUserId || "";
+  const uid = identity.ldapUid;
   const sql = getSql();
   const officialRows = (await sql.query(
     `
@@ -2123,7 +2074,7 @@ async function getWritableTeacherWorkspace(identity: ScheduleIdentity) {
   if (canUseDirectionRole(user.role)) {
     throw new ScheduleError("Tu cuenta no tiene perfil docente asignado.", 403);
   }
-  const uid = identity.ldapUid || identity.clerkUserId || "";
+  const uid = identity.ldapUid;
   const profile = await ensureTeacherProfile(uid, identity);
   return { profile, sandbox: false };
 }
@@ -2133,7 +2084,7 @@ async function ensureTeacherSandbox(
   user: AppUserRow,
 ) {
   const sql = getSql();
-  const uid = identity.ldapUid || identity.clerkUserId || "";
+  const uid = identity.ldapUid;
   const id = sandboxTeacherId(uid);
   await sql.query(
     `
@@ -2454,7 +2405,7 @@ async function recordEvent(
   metadata: Record<string, unknown> = {},
 ) {
   const sql = getSql();
-  const actorId = identity.ldapUid || identity.clerkUserId || "";
+  const actorId = identity.ldapUid;
   await sql.query(
     `
       insert into schedule_events (teacher_id, actor_user_id, event_type, metadata)

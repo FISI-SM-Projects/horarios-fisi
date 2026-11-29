@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppProviders } from "@/components/app-providers";
 import "./globals.css";
+import { withBasePath } from "@/lib/base-path";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,7 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://horarios-unmsm.vercel.app"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL ||
+      "https://aulavirtualsistemas.unmsm.edu.pe/sagd-horario-docentes",
+  ),
   applicationName: "Horarios FISI",
   title: {
     default: "Horarios FISI | UNMSM",
@@ -50,8 +54,8 @@ export const metadata: Metadata = {
     images: ["/opengraph-image"],
   },
   icons: {
-    icon: "/icon.png",
-    apple: "/apple-touch-icon.png",
+    icon: withBasePath("/icon.png"),
+    apple: withBasePath("/apple-touch-icon.png"),
   },
 };
 

@@ -8,8 +8,8 @@ import type {
   ScheduleMutationAction,
   SchedulePayloadActionResponse,
 } from "@/lib/api/schedule-action-types";
-import type { CourseImportFileInput } from "@/lib/domain/course-import";
 import { resolveScheduleIdentity } from "@/lib/auth/schedule-identity";
+import type { CourseImportFileInput } from "@/lib/domain/course-import";
 
 export async function runScheduleMutation(
   action: ScheduleMutationAction,

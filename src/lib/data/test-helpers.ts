@@ -2,15 +2,15 @@ import { describe } from "bun:test";
 import type { SqlClient } from "@/lib/data/schedule-db";
 import type { AppRole, ScheduleIdentity } from "@/lib/domain/types";
 
-// getSql() in schedule-db.ts calls neon(process.env.DATABASE_URL) on every
-// invocation — it is NOT cached at module level. Setting
-// process.env.DATABASE_URL = process.env.TEST_DATABASE_URL in setupTestDb()
-// before the first call that needs the DB is therefore sufficient and safe.
+// getSql() in schedule-db.ts initializes a pg.Pool from process.env.DATABASE_URL
+// on demand. Setting process.env.DATABASE_URL = process.env.TEST_DATABASE_URL in
+// setupTestDb() before the first call that needs the DB is therefore sufficient
+// and safe.
 //
 // The module-level `seedReady` promise in schedule-db.ts caches
 // prepareScheduleData(). Tests that bypass ensureSeeded() (by calling
 // ensureScheduleSchema() directly) are unaffected. Tests that go through
-// normal public API functions (e.g. syncClerkUser) will trigger ensureSeeded(),
+// normal public API functions (e.g. syncInstitutionalUser) will trigger ensureSeeded(),
 // which is fine because the schema was already set up by beforeAll.
 
 // describeDb wraps describe.skip when no TEST_DATABASE_URL is available so the
@@ -56,10 +56,9 @@ export async function resetDb(sql: SqlClient) {
 export function makeIdentity(
   overrides: Partial<ScheduleIdentity> & { role?: AppRole } = {},
 ): ScheduleIdentity {
-  const uid = overrides.ldapUid || overrides.clerkUserId || "test-user-001";
+  const uid = overrides.ldapUid || "test-user-001";
   return {
     ldapUid: uid,
-    clerkUserId: uid,
     email: "test@unmsm.edu.pe",
     name: "Test User",
     ...overrides,

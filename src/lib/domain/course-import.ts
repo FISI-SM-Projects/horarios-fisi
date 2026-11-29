@@ -148,12 +148,18 @@ export function parseCourseCsv(
   }
 
   if (!rows.length || (rows.length === 1 && rows[0]?.every((c) => !c.trim()))) {
-    return { records: [], missingHeaders: [...REQUIRED_COLUMNS], parseError: "El archivo CSV está vacío." };
+    return {
+      records: [],
+      missingHeaders: [...REQUIRED_COLUMNS],
+      parseError: "El archivo CSV está vacío.",
+    };
   }
 
   const rawHeader = rows[0] ?? [];
   const header = rawHeader.map(normalizeHeader);
-  const missingHeaders = REQUIRED_COLUMNS.filter((col) => !header.includes(col));
+  const missingHeaders = REQUIRED_COLUMNS.filter(
+    (col) => !header.includes(col),
+  );
 
   if (missingHeaders.length > 0) {
     return { records: [], missingHeaders };
@@ -199,7 +205,6 @@ export function buildCourseImport({
   let totalRows = 0;
 
   const validatedCoursesMap = new Map<string, ValidatedCourse>();
-  let duplicateCount = 0;
 
   for (const file of files) {
     const { records, missingHeaders, parseError } = parseCourseCsv(
@@ -307,7 +312,6 @@ export function buildCourseImport({
       };
 
       if (validatedCoursesMap.has(id)) {
-        duplicateCount += 1;
         const existing = validatedCoursesMap.get(id);
         if (existing && existing.name !== normalizedName) {
           warnings.push(

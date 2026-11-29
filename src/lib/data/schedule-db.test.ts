@@ -11,7 +11,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "bun:test";
 import {
   addCourse,
   approveSchedule,
-  deleteClerkUser,
+  deleteInstitutionalUser,
   ensureScheduleSchema,
   getSchedulePayload,
   getSql,
@@ -19,7 +19,7 @@ import {
   setAvailability,
   setContract,
   submitSchedule,
-  syncClerkUser,
+  syncInstitutionalUser,
   verifyScheduleSchema,
 } from "@/lib/data/schedule-db";
 import {
@@ -28,19 +28,19 @@ import {
   resetDb,
   setupTestDb,
 } from "@/lib/data/test-helpers";
-import { contractRules, seedSlots } from "@/lib/domain/schedule-data";
+import { seedSlots } from "@/lib/domain/schedule-data";
 import type { AppRole } from "@/lib/domain/types";
 
 // ---------------------------------------------------------------------------
 // Shared test SQL client — initialized in beforeAll after setupTestDb() sets
-// DATABASE_URL so neon() receives the correct URL.
+// DATABASE_URL so pg.Pool connects to the test database.
 // ---------------------------------------------------------------------------
 
 let sql: SqlClient;
 
 // ---------------------------------------------------------------------------
-// Helper: insert a minimal teacher_profiles row directly (no Clerk identity
-// required). Returns the inserted teacher id.
+// Helper: insert a minimal teacher_profiles row directly (no institutional
+// identity required). Returns the inserted teacher id.
 // ---------------------------------------------------------------------------
 async function insertTeacher(
   id: string,
@@ -158,7 +158,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
   });
 
   // -------------------------------------------------------------------------
-  // Step 2: verifyScheduleSchema + syncClerkUser + deleteClerkUser
+  // Step 2: verifyScheduleSchema + syncInstitutionalUser + deleteInstitutionalUser
   // -------------------------------------------------------------------------
 
   it("verifyScheduleSchema returns all flags true after ensureScheduleSchema", async () => {
@@ -169,49 +169,49 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     }
   });
 
-  it("syncClerkUser creates an app_users row", async () => {
-    await syncClerkUser({
-      ldapUid: "clerk-abc",
+  it("syncInstitutionalUser creates an app_users row", async () => {
+    await syncInstitutionalUser({
+      ldapUid: "test-ldap-abc",
       email: "docente1@unmsm.edu.pe",
       name: "Docente Uno",
     });
     const rows = (await sql.query(
       "select ldap_uid, email from app_users where ldap_uid = $1",
-      ["clerk-abc"],
+      ["test-ldap-abc"],
     )) as { ldap_uid: string; email: string }[];
     expect(rows.length).toBe(1);
     expect(rows[0].email).toBe("docente1@unmsm.edu.pe");
   });
 
-  it("syncClerkUser called twice does not duplicate the row", async () => {
-    await syncClerkUser({
-      ldapUid: "clerk-abc",
+  it("syncInstitutionalUser called twice does not duplicate the row", async () => {
+    await syncInstitutionalUser({
+      ldapUid: "test-ldap-abc",
       email: "docente1@unmsm.edu.pe",
       name: "Docente Uno",
     });
-    await syncClerkUser({
-      ldapUid: "clerk-abc",
+    await syncInstitutionalUser({
+      ldapUid: "test-ldap-abc",
       email: "docente1@unmsm.edu.pe",
       name: "Docente Uno Updated",
     });
     const rows = (await sql.query(
       "select count(*)::int as count from app_users where ldap_uid = $1",
-      ["clerk-abc"],
+      ["test-ldap-abc"],
     )) as { count: number }[];
     expect(Number(rows[0].count)).toBe(1);
   });
 
-  it("deleteClerkUser called twice does not throw", async () => {
-    await syncClerkUser({
-      ldapUid: "clerk-abc",
+  it("deleteInstitutionalUser called twice does not throw", async () => {
+    await syncInstitutionalUser({
+      ldapUid: "test-ldap-abc",
       email: "docente1@unmsm.edu.pe",
       name: "Docente Uno",
     });
-    await deleteClerkUser("clerk-abc");
-    await deleteClerkUser("clerk-abc"); // should be silent no-op
+    await deleteInstitutionalUser("test-ldap-abc");
+    await deleteInstitutionalUser("test-ldap-abc"); // should be silent no-op
     const rows = (await sql.query(
       "select count(*)::int as count from app_users where ldap_uid = $1",
-      ["clerk-abc"],
+      ["test-ldap-abc"],
     )) as { count: number }[];
     expect(Number(rows[0].count)).toBe(0);
   });
@@ -234,7 +234,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const identity = makeIdentity({
-      clerkUserId: "u-contract-test",
+      ldapUid: "u-contract-test",
       email: `${teacherId}@unmsm.edu.pe`,
     });
     await setContract(identity, "partial20");
@@ -257,7 +257,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const identity = makeIdentity({
-      clerkUserId: "u-avail-test",
+      ldapUid: "u-avail-test",
       email: `${teacherId}@unmsm.edu.pe`,
     });
     await setAvailability(identity, partial10Slots());
@@ -280,7 +280,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const identity = makeIdentity({
-      clerkUserId: "u-avail-strict",
+      ldapUid: "u-avail-strict",
       email: `${teacherId}@unmsm.edu.pe`,
     });
 
@@ -306,7 +306,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const identity = makeIdentity({
-      clerkUserId: "u-submit-fail",
+      ldapUid: "u-submit-fail",
       email: `${teacherId}@unmsm.edu.pe`,
     });
     await expect(submitSchedule(identity)).rejects.toThrow(
@@ -332,7 +332,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const identity = makeIdentity({
-      clerkUserId: "u-happy-path",
+      ldapUid: "u-happy-path",
       email: userEmail,
     });
     await setAvailability(identity, partial10Slots());
@@ -368,14 +368,14 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       ["u-approve-docente", teacherId, "SW"],
     );
     const teacherIdentity = makeIdentity({
-      clerkUserId: "u-approve-docente",
+      ldapUid: "u-approve-docente",
       email: userEmail,
     });
     await setAvailability(teacherIdentity, partial10Slots());
     await addCourse(teacherIdentity, "c-approve-alg");
     await submitSchedule(teacherIdentity);
     const directorIdentity = makeIdentity({
-      clerkUserId: directorId,
+      ldapUid: directorId,
       email: "director-approve@unmsm.edu.pe",
       role: "admin",
     });
@@ -409,7 +409,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const directorIdentity = makeIdentity({
-      clerkUserId: directorId,
+      ldapUid: directorId,
       email: "director-borrador@unmsm.edu.pe",
       role: "admin",
     });
@@ -436,14 +436,14 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       ["u-repeat-docente", teacherId, "SW"],
     );
     const teacherIdentity = makeIdentity({
-      clerkUserId: "u-repeat-docente",
+      ldapUid: "u-repeat-docente",
       email: userEmail,
     });
     await setAvailability(teacherIdentity, partial10Slots());
     await addCourse(teacherIdentity, "c-repeat-alg");
     await submitSchedule(teacherIdentity);
     const directorIdentity = makeIdentity({
-      clerkUserId: directorId,
+      ldapUid: directorId,
       email: "director-repeat@unmsm.edu.pe",
       role: "admin",
     });
@@ -473,7 +473,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       "u-limit",
       teacherId,
     ]);
-    const identity = makeIdentity({ clerkUserId: "u-limit", email: userEmail });
+    const identity = makeIdentity({ ldapUid: "u-limit", email: userEmail });
     await addCourse(identity, "c-limit-a");
     await addCourse(identity, "c-limit-b");
     const rows = (await sql.query(
@@ -498,7 +498,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const identity = makeIdentity({
-      clerkUserId: "u-dup-course",
+      ldapUid: "u-dup-course",
       email: userEmail,
     });
     await addCourse(identity, "c-dup");
@@ -532,7 +532,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       "update app_settings set value = 'true' where key = 'period_closed'",
     );
     const identity = makeIdentity({
-      clerkUserId: "u-period-gate",
+      ldapUid: "u-period-gate",
       email: userEmail,
     });
     await expect(setAvailability(identity, partial10Slots())).rejects.toThrow(
@@ -565,7 +565,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       teacherId,
     ]);
     const identity = makeIdentity({
-      clerkUserId: "u-payload-docente",
+      ldapUid: "u-payload-docente",
       email: userEmail,
       role: "docente",
     });
@@ -585,7 +585,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     const adminId = "u-payload-admin";
     await insertUser(adminId, "admin-payload@unmsm.edu.pe", "admin");
     const identity = makeIdentity({
-      clerkUserId: adminId,
+      ldapUid: adminId,
       email: "admin-payload@unmsm.edu.pe",
       role: "admin",
     });

@@ -124,6 +124,7 @@ export default function SignInPage() {
                 <Input
                   id="identifier"
                   type="text"
+                  minLength={4}
                   required
                   autoComplete="username"
                   placeholder="ej. lmotaa o lmotaa@unmsm.edu.pe"
@@ -141,6 +142,7 @@ export default function SignInPage() {
                   id="password"
                   type="password"
                   required
+                  minLength={4}
                   autoComplete="current-password"
                   placeholder="••••••••"
                   value={password}
@@ -164,10 +166,6 @@ export default function SignInPage() {
                 )}
               </Button>
             </form>
-
-            <div className="pt-2 text-center text-muted-foreground text-xs">
-              <p>Autenticación centralizada FISI - UNMSM</p>
-            </div>
           </div>
         </section>
       </section>

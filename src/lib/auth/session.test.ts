@@ -18,8 +18,6 @@ const sampleSession: SessionData = {
     role: "docente",
     institutionalRoles: ["DOCENTE"],
     code: "20200001",
-    authUserId: 10,
-    authAccountId: 20,
   },
 };
 

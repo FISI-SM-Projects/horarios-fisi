@@ -32,8 +32,7 @@ export async function resolveScheduleIdentity(): Promise<ScheduleIdentity | null
           refreshToken: session.refreshToken,
         });
         session.accessToken = refreshData.accessToken;
-        session.refreshToken =
-          refreshData.refreshToken || session.refreshToken;
+        session.refreshToken = refreshData.refreshToken || session.refreshToken;
         session.expiresAt =
           Math.floor(Date.now() / 1000) + (refreshData.expiresIn || 900);
         const sealedToken = await sealSession(session);
@@ -59,7 +58,6 @@ export async function resolveScheduleIdentity(): Promise<ScheduleIdentity | null
 
     return {
       ldapUid: session.user.ldapUid,
-      clerkUserId: session.user.ldapUid,
       email: session.user.email,
       name: session.user.name,
       role: session.user.role,

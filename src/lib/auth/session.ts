@@ -9,8 +9,6 @@ export type SessionUser = {
   role: AppRole;
   institutionalRoles: string[];
   code?: string;
-  authUserId?: number;
-  authAccountId?: number;
   sub?: string;
   department?: string;
 };

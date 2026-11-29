@@ -89,7 +89,6 @@ export default function Image() {
           >
             <div>Docentes</div>
             <div>Dirección Académica</div>
-            <div>Semestre 2026.2</div>
           </div>
         </div>
         <div

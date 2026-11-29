@@ -4,7 +4,6 @@ import {
 } from "@/lib/auth/roles";
 
 export type AuthUser = {
-  id?: number;
   sub?: string;
   code: string;
   firstName: string;
@@ -72,7 +71,6 @@ export function normalizeLdapUsername(identifier: string): string {
 export function getKeycloakUrl(): string {
   return (
     process.env.KEYCLOAK_URL?.replace(/\/+$/, "") ||
-    process.env.AUTH_SERVICE_URL?.replace(/\/+$/, "") ||
     "http://aulavirtual.local/auth"
   );
 }
@@ -82,23 +80,12 @@ export function getKeycloakRealm(): string {
 }
 
 export function getKeycloakClientId(): string {
-  return (
-    process.env.KEYCLOAK_CLIENT_ID ||
-    process.env.AUTH_SYSTEM_CODE ||
-    "sagd-horario-docentes"
-  );
+  return process.env.KEYCLOAK_CLIENT_ID || "sagd-horario-docentes";
 }
 
 export function getKeycloakClientSecret(): string {
-  return (
-    process.env.KEYCLOAK_CLIENT_SECRET ||
-    "dwNaMrmdttEgy32Hap03taLg1Y6TtRZQ2XfdCQMqoxSo9AHyf4Bi25e808SL9aPk2KAHzVE0KaE7XR568j0dxg"
-  );
+  return process.env.KEYCLOAK_CLIENT_SECRET || "";
 }
-
-// Backwards-compatibility aliases
-export const getAuthServiceUrl = getKeycloakUrl;
-export const getAuthSystemCode = getKeycloakClientId;
 
 export function getKeycloakTokenEndpoint(
   baseUrl = getKeycloakUrl(),
@@ -226,7 +213,6 @@ export async function loginWithInstitutionalCredentials({
   realm = getKeycloakRealm(),
   clientId = getKeycloakClientId(),
   clientSecret = getKeycloakClientSecret(),
-  systemCode,
   fetchFn = fetch,
 }: {
   username: string;
@@ -235,7 +221,6 @@ export async function loginWithInstitutionalCredentials({
   realm?: string;
   clientId?: string;
   clientSecret?: string;
-  systemCode?: string;
   fetchFn?: typeof fetch;
 }): Promise<LoginSuccessData> {
   const normalizedUsername = normalizeLdapUsername(username);
@@ -246,7 +231,7 @@ export async function loginWithInstitutionalCredentials({
     );
   }
 
-  const effectiveClientId = clientId || systemCode || getKeycloakClientId();
+  const effectiveClientId = clientId || getKeycloakClientId();
   const tokenEndpoint = getKeycloakTokenEndpoint(baseUrl, realm);
 
   const formParams = new URLSearchParams();
@@ -285,14 +270,8 @@ export async function loginWithInstitutionalCredentials({
     error?: string;
     error_description?: string;
     message?: string;
-    data?: LoginSuccessData;
     details?: unknown;
   };
-
-  // Support legacy mock data format if provided directly in mock tests
-  if (json.data?.user) {
-    return json.data;
-  }
 
   if (!response.ok || !json.access_token) {
     const isInvalidCreds =
@@ -343,14 +322,15 @@ export async function loginWithInstitutionalCredentials({
     !hasClientAccess
   ) {
     throw new AuthServiceError(
-      "El usuario no cuenta con roles asignados para el sistema solicitado. Contacta a soporte.",
+      `Su usuario ${username} no cuenta con un rol habilitado para el sistema. Si cree que se trata de un error, comuníquese con soporte.`,
+
       403,
     );
   }
 
   if (!effectiveRole) {
     throw new AuthServiceError(
-      "El usuario no cuenta con roles asignados para el sistema solicitado. Contacta a soporte.",
+      `Su usuario ${username} no cuenta con un rol habilitado para el sistema. Si cree que se trata de un error, comuníquese con soporte.`,
       403,
     );
   }
@@ -419,16 +399,7 @@ export async function refreshInstitutionalTokens({
     error?: string;
     error_description?: string;
     message?: string;
-    data?: RefreshSuccessData;
   };
-
-  // Support legacy format if data is provided
-  if (json.data?.accessToken) {
-    return {
-      ...json.data,
-      refreshToken: json.data.refreshToken || refreshToken,
-    };
-  }
 
   if (!response.ok || !json.access_token) {
     const isSessionExpired =

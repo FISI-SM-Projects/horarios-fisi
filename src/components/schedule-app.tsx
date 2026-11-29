@@ -2490,7 +2490,12 @@ function ConfigurationView({
                 />
                 {courseImportFiles.length > 0 && (
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="truncate max-w-[200px]" title={courseImportFiles.map((f) => f.filename).join(", ")}>
+                    <span
+                      className="truncate max-w-[200px]"
+                      title={courseImportFiles
+                        .map((f) => f.filename)
+                        .join(", ")}
+                    >
                       {courseImportFiles.map((f) => f.filename).join(", ")}
                     </span>
                     <button
@@ -2504,7 +2509,11 @@ function ConfigurationView({
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   <Button
-                    disabled={courseImportFiles.length === 0 || courseImportLoading || saving}
+                    disabled={
+                      courseImportFiles.length === 0 ||
+                      courseImportLoading ||
+                      saving
+                    }
                     loading={courseImportLoading || saving}
                     onClick={() => handleCourseImport(false)}
                     size="sm"
@@ -2532,11 +2541,7 @@ function ConfigurationView({
                     className="p-2"
                     variant={courseImportResult.ok ? "success" : "error"}
                   >
-                    {courseImportResult.ok ? (
-                      <ShieldCheck />
-                    ) : (
-                      <AlertCircle />
-                    )}
+                    {courseImportResult.ok ? <ShieldCheck /> : <AlertCircle />}
                     <AlertTitle>
                       {courseImportResult.ok
                         ? courseImportResult.applied
@@ -2548,21 +2553,29 @@ function ConfigurationView({
                       {courseImportResult.ok ? (
                         <div className="grid gap-0.5">
                           <span>
-                            {courseImportResult.totalRows} filas leídas en {courseImportResult.filesCount} archivo(s).
+                            {courseImportResult.totalRows} filas leídas en{" "}
+                            {courseImportResult.filesCount} archivo(s).
                           </span>
                           <span className="font-medium text-foreground">
-                            {courseImportResult.newCoursesCount} nuevo(s) · {courseImportResult.updatedCoursesCount} a actualizar
+                            {courseImportResult.newCoursesCount} nuevo(s) ·{" "}
+                            {courseImportResult.updatedCoursesCount} a
+                            actualizar
                           </span>
                           {courseImportResult.warnings.length > 0 && (
                             <span className="text-amber-600 dark:text-amber-400">
-                              {courseImportResult.warnings.length} advertencia(s) consolidada(s)
+                              {courseImportResult.warnings.length}{" "}
+                              advertencia(s) consolidada(s)
                             </span>
                           )}
                         </div>
                       ) : (
                         <div className="grid gap-1 max-h-32 overflow-y-auto">
                           {courseImportResult.errors.slice(0, 5).map((item) => (
-                            <span key={item} className="block truncate" title={item}>
+                            <span
+                              key={item}
+                              className="block truncate"
+                              title={item}
+                            >
                               {item}
                             </span>
                           ))}
@@ -3031,9 +3044,7 @@ function UsersAccessTable({
         </TableHeader>
         <TableBody>
           {users.map((user) => {
-            const isSelf =
-              user.ldapUid === currentUserId ||
-              user.clerkUserId === currentUserId;
+            const isSelf = user.ldapUid === currentUserId;
             return (
               <TableRow className="h-12" key={user.ldapUid}>
                 <TableCell className="px-2 py-1">
@@ -3137,7 +3148,7 @@ function UsersAccessTable({
                     <Badge
                       variant={
                         user.teacherStatus === "enviado" ||
-                          user.teacherStatus === "aprobado"
+                        user.teacherStatus === "aprobado"
                           ? "default"
                           : "secondary"
                       }
@@ -3815,16 +3826,16 @@ function TeacherQueueMetrics({
     value: number;
     tone: "default" | "secondary";
   }> = [
-      { label: "Borrador", value: counts.borrador, tone: "secondary" },
-      { label: "Enviado", value: counts.enviado, tone: "default" },
-      {
-        label: "Reapertura",
-        value: counts.solicitud_reapertura,
-        tone: "secondary",
-      },
-      { label: "Obs.", value: counts.observado, tone: "secondary" },
-      { label: "Aprob.", value: counts.aprobado, tone: "default" },
-    ];
+    { label: "Borrador", value: counts.borrador, tone: "secondary" },
+    { label: "Enviado", value: counts.enviado, tone: "default" },
+    {
+      label: "Reapertura",
+      value: counts.solicitud_reapertura,
+      tone: "secondary",
+    },
+    { label: "Obs.", value: counts.observado, tone: "secondary" },
+    { label: "Aprob.", value: counts.aprobado, tone: "default" },
+  ];
   return (
     <div className="hidden grid-cols-2 gap-1 md:grid">
       {rows.map((row) => (
@@ -4439,7 +4450,8 @@ function ScheduleBoard({
                 <div className="grid grid-cols-2 gap-1.5 p-2">
                   {hours.map((hour) => {
                     const key = slotKey(day.key, hour);
-                    const isAllowedHour = getAvailabilityBlockForHour(hour) !== null;
+                    const isAllowedHour =
+                      getAvailabilityBlockForHour(hour) !== null;
                     const isSelected = isAllowedHour && selected.has(key);
                     const isClickable = interactive && isAllowedHour;
                     const Cell = isClickable ? "button" : "div";
@@ -5740,7 +5752,7 @@ export function SignedOutShell() {
             </p>
           </div>
           <div className="grid gap-2 text-sm sm:grid-cols-3">
-            {["Docentes", "Dirección", "Semestre 2026.2"].map((item) => (
+            {["Docentes", "Dirección"].map((item) => (
               <div className="border-sidebar-border border-t pt-2" key={item}>
                 <span className="text-sidebar-foreground/70">{item}</span>
               </div>

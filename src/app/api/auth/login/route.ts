@@ -36,8 +36,7 @@ export async function POST(req: NextRequest) {
     if (!effectiveRole) {
       return NextResponse.json(
         {
-          error:
-            "No cuentas con un rol habilitado para el sistema de Horarios. Contacta a soporte.",
+          error: `Su usuario ${username} no cuenta con un rol habilitado para el sistema. Si cree que se trata de un error, comuníquese con soporte.`,
         },
         { status: 403 },
       );
@@ -71,7 +70,6 @@ export async function POST(req: NextRequest) {
         role: effectiveRole,
         institutionalRoles: authData.user.roles,
         code: authData.user.code,
-        authUserId: authData.user.id,
         sub: authData.user.sub,
         department: authData.user.department,
       },

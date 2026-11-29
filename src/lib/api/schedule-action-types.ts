@@ -1,10 +1,10 @@
+import type { CourseImportFileInput } from "@/lib/domain/course-import";
 import type { ContractKey } from "@/lib/domain/schedule-data";
 import type {
   AppRole,
   CourseImportResponse,
   SchedulePayload,
 } from "@/lib/domain/types";
-import type { CourseImportFileInput } from "@/lib/domain/course-import";
 
 export type CompleteOnboardingAction = {
   action: "completeOnboarding";

@@ -24,10 +24,7 @@ type Counts = {
 };
 
 const args = process.argv.slice(1);
-const envFile =
-  readArg("--vercel-env-file") ??
-  readArg("--env-file") ??
-  process.env.VERIFY_ENV_FILE;
+const envFile = readArg("--env-file") ?? process.env.VERIFY_ENV_FILE;
 if (envFile) {
   loadEnvFile(envFile);
 }
@@ -40,14 +37,15 @@ if (databaseUrlFile) {
 
 if (!isPostgresUrl(process.env.DATABASE_URL)) {
   throw new Error(
-    "DATABASE_URL must be a Postgres connection string. If it is sensitive in Vercel, pass --database-url-file with a Neon-generated URL.",
+    "DATABASE_URL must be a Postgres connection string. Pass --env-file or --database-url-file pointing to your local PostgreSQL instance.",
   );
 }
 
 const baseUrl = (
   readArg("--base-url") ??
   process.env.VERIFY_BASE_URL ??
-  "https://horarios-unmsm.vercel.app"
+  process.env.NEXT_PUBLIC_APP_URL ??
+  "https://aulavirtualsistemas.unmsm.edu.pe/sagd-horario-docentes"
 ).replace(/\/$/, "");
 const minTeachers = readNumberArg("--min-teachers", 1);
 const minLinkedTeachers = readNumberArg("--min-linked-teachers", 0);

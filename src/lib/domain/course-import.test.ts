@@ -66,10 +66,12 @@ ALGORITMOS,EPIS,ALG101`;
     });
 
     expect(result.ok).toBe(false);
-    expect(result.errors.some((e) => e.includes("nombre del curso es obligatorio"))).toBe(
+    expect(
+      result.errors.some((e) => e.includes("nombre del curso es obligatorio")),
+    ).toBe(true);
+    expect(result.errors.some((e) => e.includes("Escuela no válida"))).toBe(
       true,
     );
-    expect(result.errors.some((e) => e.includes("Escuela no válida"))).toBe(true);
     expect(result.errors.some((e) => e.includes("is_thesis"))).toBe(true);
     expect(result.errors.some((e) => e.includes("cycle"))).toBe(true);
     expect(result.errors.some((e) => e.includes("credits"))).toBe(true);

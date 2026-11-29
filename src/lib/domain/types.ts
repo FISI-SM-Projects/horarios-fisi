@@ -1,5 +1,5 @@
-import type { Course, TeacherProfile } from "@/lib/domain/schedule-data";
 import type { CourseImportResult } from "@/lib/domain/course-import";
+import type { Course, TeacherProfile } from "@/lib/domain/schedule-data";
 
 export type AppRole = "docente" | "direccion" | "admin";
 
@@ -17,8 +17,6 @@ export type ScheduleIdentity = {
   name: string;
   role?: AppRole;
   institutionalRoles?: string[];
-  /** @deprecated use ldapUid */
-  clerkUserId?: string;
 };
 
 export type ScheduleSettings = {
@@ -54,10 +52,6 @@ export type ScheduleUser = {
   teacherStatus: TeacherProfile["status"] | null;
   updatedAt: string;
   createdAt: string;
-  /** @deprecated use ldapUid */
-  clerkUserId?: string;
-  /** @deprecated */
-  institutionalRoles?: string[];
 };
 
 export type SchedulePayload = {
@@ -85,22 +79,13 @@ export type InstitutionalUserSyncInput = {
   role?: AppRole;
   code?: string;
   department?: string;
-  /** @deprecated use department */
-  school?: string;
   accountStatus?: string;
-  /** @deprecated use ldapUid */
-  clerkUserId?: string;
-  /** @deprecated */
-  institutionalRoles?: string[];
-  /** @deprecated */
-  authUserId?: number;
-  /** @deprecated */
-  authAccountId?: number;
 };
 
-export type ClerkUserSyncInput = InstitutionalUserSyncInput;
-
-export type CourseImportResponse = Omit<CourseImportResult, "coursesToUpsert"> & {
+export type CourseImportResponse = Omit<
+  CourseImportResult,
+  "coursesToUpsert"
+> & {
   applied: boolean;
   payload: SchedulePayload;
 };

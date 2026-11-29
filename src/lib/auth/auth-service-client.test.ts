@@ -226,7 +226,9 @@ describe("loginWithInstitutionalCredentials", () => {
         clientId: "sagd-horario-docentes",
         fetchFn: mockFetch,
       }),
-    ).rejects.toThrow("El usuario no cuenta con roles asignados");
+    ).rejects.toThrow(
+      "Su usuario user.noaccess no cuenta con un rol habilitado para el sistema. Si cree que se trata de un error, comuníquese con soporte.",
+    );
   });
 
   it("throws 403 when user role is not supported (e.g. ALUMNO)", async () => {
@@ -261,7 +263,9 @@ describe("loginWithInstitutionalCredentials", () => {
         clientId: "sagd-horario-docentes",
         fetchFn: mockFetch,
       }),
-    ).rejects.toThrow("El usuario no cuenta con roles asignados");
+    ).rejects.toThrow(
+      "Su usuario richard.torres4 no cuenta con un rol habilitado para el sistema. Si cree que se trata de un error, comuníquese con soporte.",
+    );
   });
 });
 
