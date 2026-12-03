@@ -8,8 +8,8 @@ import {
 import { courseCatalog } from "@/lib/domain/schedule-data";
 
 describe("schedule courses", () => {
-  test("filters courses strictly by school, including transversal when selected", () => {
-    expect(courseBelongsToSchool(courseCatalog[9], "Transversal")).toBe(true);
+  test("filters courses strictly by school, including EEG when selected", () => {
+    expect(courseBelongsToSchool(courseCatalog[9], "EEG")).toBe(true);
     expect(courseBelongsToSchool(courseCatalog[9], "Ing. de Sistemas")).toBe(
       false,
     );
@@ -50,7 +50,7 @@ describe("schedule courses", () => {
         school: "Ingeniería de Sistemas",
         curriculum: "2023",
       },
-      { id: "c3", name: "Tesis", school: "Transversal", isThesis: true },
+      { id: "c3", name: "Tesis", school: "EEG", isThesis: true },
     ];
 
     expect(curriculaForSchool(sampleCatalog, "Ingeniería de Sistemas")).toEqual(

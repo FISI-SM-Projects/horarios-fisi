@@ -21,7 +21,7 @@ describe("course-import domain", () => {
   });
 
   it("builds deterministic lowercase course ID from school and code", () => {
-    expect(buildCourseId("Transversal", "INO101")).toBe("transversal-ino101");
+    expect(buildCourseId("EEG", "INO101")).toBe("eeg-ino101");
     expect(buildCourseId("EPIS", "201230301")).toBe("epis-201230301");
     expect(buildCourseId("EPISW", "202SW0101")).toBe("episw-202sw0101");
     expect(buildCourseId("Ciencias de la Computacion", "CC101")).toBe(
@@ -31,8 +31,8 @@ describe("course-import domain", () => {
 
   it("parses valid CSV with all 8 required columns", () => {
     const csv = `name,school,is_thesis,code,cycle,credits,course_type,curriculum
-REDACCIÓN Y TÉCNICAS DE COMUNICACIÓN EFECTIVA I,Transversal,false,INO101,1,3,Obligatorio,2023
-CÁLCULO I,Transversal,false,INO104,1,4,Obligatorio,2023`;
+REDACCIÓN Y TÉCNICAS DE COMUNICACIÓN EFECTIVA I,EEG,false,INO101,1,3,Obligatorio,2023
+CÁLCULO I,EEG,false,INO104,1,4,Obligatorio,2023`;
 
     const { records, missingHeaders } = parseCourseCsv(csv, "epis.csv");
     expect(missingHeaders).toHaveLength(0);
@@ -40,7 +40,7 @@ CÁLCULO I,Transversal,false,INO104,1,4,Obligatorio,2023`;
     expect(records[0]?.values.name).toBe(
       "REDACCIÓN Y TÉCNICAS DE COMUNICACIÓN EFECTIVA I",
     );
-    expect(records[0]?.values.school).toBe("Transversal");
+    expect(records[0]?.values.school).toBe("EEG");
     expect(records[0]?.values.code).toBe("INO101");
   });
 
@@ -79,22 +79,22 @@ ALGORITMOS,EPIS,ALG101`;
     expect(result.errors.some((e) => e.includes("curriculum"))).toBe(true);
   });
 
-  it("consolidates duplicate transversal courses across multiple CSV files", () => {
+  it("consolidates duplicate EEG courses across multiple CSV files", () => {
     const fileEpis = {
       filename: "cursos_epis_2023.csv",
       content: `name,school,is_thesis,code,cycle,credits,course_type,curriculum
-REDACCIÓN Y TÉCNICAS DE COMUNICACIÓN EFECTIVA I,Transversal,false,INO101,1,3,Obligatorio,2023
+REDACCIÓN Y TÉCNICAS DE COMUNICACIÓN EFECTIVA I,EEG,false,INO101,1,3,Obligatorio,2023
 INTRODUCCIÓN A LA COMPUTACIÓN,EPIS,false,201230301,3,4,Obligatorio,2023`,
     };
 
     const fileEpcc = {
       filename: "cursos_epcc_2023.csv",
       content: `name,school,is_thesis,code,cycle,credits,course_type,curriculum
-REDACCION Y TECNICAS DE COMUNICACION EFECTIVA I,Transversal,false,INO101,1,3,Obligatorio,2023
+REDACCION Y TECNICAS DE COMUNICACION EFECTIVA I,EEG,false,INO101,1,3,Obligatorio,2023
 ESTRUCTURAS DISCRETAS I,EPCC,false,203230301,3,4,Obligatorio,2023`,
     };
 
-    const existingCourseIds = new Set(["transversal-ino101"]);
+    const existingCourseIds = new Set(["eeg-ino101"]);
 
     const result = buildCourseImport({
       files: [fileEpis, fileEpcc],
@@ -104,20 +104,18 @@ ESTRUCTURAS DISCRETAS I,EPCC,false,203230301,3,4,Obligatorio,2023`,
     expect(result.ok).toBe(true);
     expect(result.totalRows).toBe(4);
     expect(result.filesCount).toBe(2);
-    // 3 distinct courses: transversal-ino101, epis-201230301, epcc-203230301
+    // 3 distinct courses: eeg-ino101, epis-201230301, epcc-203230301
     expect(result.consolidatedCoursesCount).toBe(3);
-    // transversal-ino101 is already in DB -> updated
+    // eeg-ino101 is already in DB -> updated
     expect(result.updatedCoursesCount).toBe(1);
     // epis-201230301 and epcc-203230301 are new
     expect(result.newCoursesCount).toBe(2);
 
-    const transversal = result.coursesToUpsert.find(
-      (c) => c.id === "transversal-ino101",
-    );
-    expect(transversal).toBeDefined();
-    expect(transversal?.name).toBe(
+    const eegCourse = result.coursesToUpsert.find((c) => c.id === "eeg-ino101");
+    expect(eegCourse).toBeDefined();
+    expect(eegCourse?.name).toBe(
       "REDACCION Y TECNICAS DE COMUNICACION EFECTIVA I",
     );
-    expect(transversal?.school).toBe("Transversal");
+    expect(eegCourse?.school).toBe("EEG");
   });
 });

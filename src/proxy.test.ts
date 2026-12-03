@@ -114,4 +114,45 @@ describe("middleware proxy", () => {
       "http://localhost:3000/sign-in",
     );
   });
+
+  it("redirects direccion users visiting /teacher to /direction while keeping admin and docente allowed", async () => {
+    const direccionSession: SessionData = {
+      accessToken: "token-1",
+      refreshToken: "token-2",
+      expiresAt: Math.floor(Date.now() / 1000) + 900,
+      user: {
+        ldapUid: "dpto",
+        email: "dpto@unmsm.edu.pe",
+        name: "Departamento",
+        role: "direccion",
+        institutionalRoles: ["DEPARTAMENTO"],
+      },
+    };
+    const adminSession: SessionData = {
+      ...direccionSession,
+      user: {
+        ...direccionSession.user,
+        role: "admin",
+        institutionalRoles: ["ADMIN"],
+      },
+    };
+
+    const dirReq = new NextRequest("http://localhost:3000/teacher", {
+      headers: {
+        cookie: `${SESSION_COOKIE_NAME}=${await sealSession(direccionSession)}`,
+      },
+    });
+    const dirRes = await proxy(dirReq, dummyEvent);
+    expect(dirRes.headers.get("location")).toBe(
+      "http://localhost:3000/direction",
+    );
+
+    const adminReq = new NextRequest("http://localhost:3000/teacher", {
+      headers: {
+        cookie: `${SESSION_COOKIE_NAME}=${await sealSession(adminSession)}`,
+      },
+    });
+    const adminRes = await proxy(adminReq, dummyEvent);
+    expect(adminRes.headers.get("location")).toBeNull();
+  });
 });

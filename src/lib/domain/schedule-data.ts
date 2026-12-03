@@ -114,7 +114,7 @@ export const contractRules: Record<
 };
 
 export type DepartmentCode = "SW" | "CC" | "NA";
-export type SchoolCode = "EPIS" | "EPISW" | "EPCC" | "EPIA" | "Transversal";
+export type SchoolCode = "EPIS" | "EPISW" | "EPCC" | "EPIA" | "EEG";
 
 export const schools = [
   "Ingeniería de Sistemas",
@@ -201,7 +201,7 @@ export const courseCatalog: Course[] = [
   {
     id: "tesis",
     name: "Tesis",
-    school: "Transversal",
+    school: "EEG",
     isThesis: true,
   },
 ];

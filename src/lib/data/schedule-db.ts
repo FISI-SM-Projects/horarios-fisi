@@ -81,12 +81,6 @@ type CourseRow = {
   is_thesis: boolean;
 };
 
-type CourseInput = {
-  name: string;
-  school: string;
-  isThesis: boolean;
-};
-
 type AvailabilityRow = {
   day_key: DayKey;
   hour: number;
@@ -1006,35 +1000,39 @@ async function addCourseToSandbox(
   return getSchedulePayload(identity);
 }
 
-export async function createCourse(
+export async function setSchoolCoursesActive(
   identity: ScheduleIdentity,
-  input: CourseInput,
+  school: string,
+  active: boolean,
 ) {
-  await ensureAdmin(identity);
-  const name = input.name.trim();
-  const school = input.school.trim();
-  if (name.length < 3 || school.length < 3) {
-    throw new ScheduleError("Curso y escuela son obligatorios.");
+  await ensureDirection(identity);
+  const normalizedSchool = school.trim();
+  if (!normalizedSchool) {
+    throw new ScheduleError("Escuela no válida.", 400);
   }
-  const id = slugifyCourseId(`${school}-${name}`);
   const sql = getSql();
-  await sql.query(
+  const rows = (await sql.query(
     `
-      insert into courses (id, name, school, active, is_thesis)
-      values ($1, $2, $3, true, $4)
-      on conflict (id) do update set
-        name = excluded.name,
-        school = excluded.school,
-        active = true,
-        is_thesis = excluded.is_thesis
+      update courses
+      set active = $2
+      where lower(school) = lower($1)
+      returning id
     `,
-    [id, name, school, input.isThesis],
+    [normalizedSchool, active],
+  )) as { id: string }[];
+  if (!rows.length) {
+    throw new ScheduleError("No se encontraron cursos para esa escuela.", 404);
+  }
+  await recordEvent(
+    identity,
+    `school:${normalizedSchool}`,
+    "catalog.school_courses_status_changed",
+    {
+      school: normalizedSchool,
+      active,
+      affectedCount: rows.length,
+    },
   );
-  await recordEvent(identity, id, "catalog.course_upserted", {
-    name,
-    school,
-    isThesis: input.isThesis,
-  });
   return getSchedulePayload(identity);
 }
 
@@ -1043,7 +1041,7 @@ export async function setCourseActive(
   courseId: string,
   active: boolean,
 ) {
-  await ensureAdmin(identity);
+  await ensureDirection(identity);
   const sql = getSql();
   const rows = (await sql.query(
     `
@@ -1067,7 +1065,7 @@ export async function setAcademicTerm(
   identity: ScheduleIdentity,
   academicTerm: string,
 ) {
-  await ensureAdmin(identity);
+  await ensureDirection(identity);
   const normalizedTerm = academicTerm.trim();
   if (normalizedTerm.length < 4 || normalizedTerm.length > 24) {
     throw new ScheduleError("Periodo académico no válido.");
@@ -1457,7 +1455,7 @@ export async function setPeriodClosed(
   identity: ScheduleIdentity,
   closed: boolean,
 ) {
-  await ensureAdmin(identity);
+  await ensureDirection(identity);
   const sql = getSql();
   if (closed) {
     const teachers = await readTeachers();
@@ -1521,6 +1519,15 @@ async function ensureAdmin(identity: ScheduleIdentity) {
   if (user.role !== "admin") {
     throw new ScheduleError("No tienes acceso Admin.", 403);
   }
+}
+
+async function ensureDirection(identity: ScheduleIdentity) {
+  await ensureSeeded();
+  const user = await ensureUser(identity);
+  if (canUseDirectionRole(user.role)) {
+    return user;
+  }
+  throw new ScheduleError("No tienes acceso Dirección.", 403);
 }
 
 async function ensureTeacherReviewAccess(
@@ -1629,7 +1636,7 @@ export async function importCourses(
     files: CourseImportFileInput[];
   },
 ): Promise<CourseImportResponse> {
-  await ensureAdmin(identity);
+  await ensureDirection(identity);
   if (input.apply) {
     await ensurePeriodOpen();
   }
@@ -1875,16 +1882,6 @@ function normalizeAvailability(availability: string[]) {
     }
   }
   return Array.from(normalized).sort();
-}
-
-function slugifyCourseId(value: string) {
-  const normalized = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-  return normalized || `curso-${Date.now()}`;
 }
 
 async function ensureUser(identity: ScheduleIdentity) {

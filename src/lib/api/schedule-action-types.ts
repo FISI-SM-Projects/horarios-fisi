@@ -22,8 +22,8 @@ export type ScheduleMutationAction =
   | { action: "unassignTeacherCourse"; teacherId: string; courseId: string }
   | { action: "observe"; teacherId: string; note: string }
   | { action: "approve"; teacherId: string }
-  | { action: "createCourse"; name: string; school: string; isThesis: boolean }
   | { action: "setCourseActive"; courseId: string; active: boolean }
+  | { action: "setSchoolCoursesActive"; school: string; active: boolean }
   | { action: "setAcademicTerm"; academicTerm: string }
   | {
       action: "setUserAccess";

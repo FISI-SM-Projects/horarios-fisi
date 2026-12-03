@@ -21,7 +21,7 @@ Migrate from Clerk to `av-auth-microservice` using a Next.js Backend-For-Fronten
 3. **Hierarchical Role Resolution**:
    The microservice returns roles scoped to `HORARIOS_FISI`:
    - `ADMIN` $\rightarrow$ `admin`
-   - `DIRECTOR_ESCUELA`, `DEPARTAMENTO` $\rightarrow$ `direccion`
+   - `DEPARTAMENTO` $\rightarrow$ `direccion` (previously also `DIRECTOR_ESCUELA`)
    - `DOCENTE` $\rightarrow$ `docente`
    - Other or unassigned institutional roles are rejected with 403 Forbidden.
 

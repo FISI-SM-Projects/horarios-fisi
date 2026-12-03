@@ -35,8 +35,12 @@ export function normalizeSchoolName(school: string) {
   ) {
     return "Ingeniería de Inteligencia Artificial";
   }
-  if (normalized === "transversal") {
-    return "Transversal";
+  if (
+    normalized === "eeg" ||
+    normalized === "escuela de estudios generales" ||
+    normalized === "estudios generales"
+  ) {
+    return "EEG";
   }
   return school;
 }

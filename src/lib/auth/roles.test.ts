@@ -41,7 +41,7 @@ describe("hasRequiredClientAccess", () => {
 describe("resolveEffectiveRole", () => {
   it("resolves single roles according to mapping", () => {
     expect(resolveEffectiveRole(["ADMIN"])).toBe("admin");
-    expect(resolveEffectiveRole(["DIRECTOR_ESCUELA"])).toBe("direccion");
+    expect(resolveEffectiveRole(["DIRECTOR_ESCUELA"])).toBeNull();
     expect(resolveEffectiveRole(["DEPARTAMENTO"])).toBe("direccion");
     expect(resolveEffectiveRole(["DOCENTE"])).toBe("docente");
   });
@@ -52,7 +52,7 @@ describe("resolveEffectiveRole", () => {
       "admin",
     );
     expect(resolveEffectiveRole(["DOCENTE", "DIRECTOR_ESCUELA"])).toBe(
-      "direccion",
+      "docente",
     );
     expect(resolveEffectiveRole(["DOCENTE", "DEPARTAMENTO"])).toBe("direccion");
     expect(resolveEffectiveRole(["DEPARTAMENTO", "DIRECTOR_ESCUELA"])).toBe(
@@ -62,7 +62,8 @@ describe("resolveEffectiveRole", () => {
 
   it("handles case-insensitivity and whitespace", () => {
     expect(resolveEffectiveRole([" admin "])).toBe("admin");
-    expect(resolveEffectiveRole(["director_escuela"])).toBe("direccion");
+    expect(resolveEffectiveRole(["departamento"])).toBe("direccion");
+    expect(resolveEffectiveRole(["director_escuela"])).toBeNull();
     expect(resolveEffectiveRole(["docente"])).toBe("docente");
   });
 
@@ -86,6 +87,7 @@ describe("canAccessHorariosFisi", () => {
     expect(canAccessHorariosFisi(["DOCENTE"], ["ACCESS"])).toBe(true);
     expect(canAccessHorariosFisi(["ADMIN"], ["ACCESS"])).toBe(true);
     expect(canAccessHorariosFisi(["DEPARTAMENTO"], ["ACCESS"])).toBe(true);
+    expect(canAccessHorariosFisi(["DIRECTOR_ESCUELA"], ["ACCESS"])).toBe(false);
     expect(canAccessHorariosFisi(["DOCENTE"], [])).toBe(false);
     expect(canAccessHorariosFisi(["DOCENTE"], ["other_role"])).toBe(false);
     expect(canAccessHorariosFisi(["ALUMNO"], ["ACCESS"])).toBe(false);

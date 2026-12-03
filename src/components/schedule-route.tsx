@@ -8,6 +8,9 @@ export async function ScheduleRoute({ view }: { view: ViewKey }) {
   if (!identity) {
     redirect("/sign-in");
   }
+  if (view === "docente" && identity.role === "direccion") {
+    redirect("/direction");
+  }
   const payload = await getSchedulePayload(identity);
   if (!payload.onboarding.complete) {
     redirect("/onboarding");

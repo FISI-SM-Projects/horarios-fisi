@@ -15,7 +15,7 @@ Migrate authentication from `av-auth-microservice` to **Keycloak 26.8.2** using 
 2. **Client Access & Hierarchical Role Resolution (`src/lib/auth/roles.ts`)**:
    - Access to Horarios FISI requires both the client role `ACCESS` inside `resource_access["sagd-horario-docentes"].roles` and a supported institutional role in `roles` / `realm_access.roles`:
      - `ADMIN` $\rightarrow$ `admin`
-     - `DIRECTOR_ESCUELA` or `DEPARTAMENTO` $\rightarrow$ `direccion`
+     - `DEPARTAMENTO` $\rightarrow$ `direccion` (previously also `DIRECTOR_ESCUELA`)
      - `DOCENTE` $\rightarrow$ `docente`
    - Users lacking `ACCESS` or holding only unsupported roles (e.g. `ALUMNO`) are rejected with HTTP `403 Forbidden`.
    - Public user self-registration (`/sign-up`) is disabled; all user provisioning and role assignments are managed centrally in Keycloak / OpenLDAP.

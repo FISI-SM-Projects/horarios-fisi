@@ -9,7 +9,6 @@ import {
   assignTeacherCourse,
   authorizeScheduleReopen,
   completeOnboarding,
-  createCourse,
   importCourses,
   observeSchedule,
   removeCourse,
@@ -19,6 +18,7 @@ import {
   setContract,
   setCourseActive,
   setPeriodClosed,
+  setSchoolCoursesActive,
   setUserAccess,
   submitSchedule,
   unassignTeacherCourse,
@@ -122,21 +122,17 @@ async function runAction(
     }
     return approveSchedule(identity, body.teacherId);
   }
-  if (body.action === "createCourse") {
-    if (typeof body.name !== "string" || typeof body.school !== "string") {
-      throw new ScheduleError("Curso no válido.", 400);
-    }
-    return createCourse(identity, {
-      name: body.name,
-      school: body.school,
-      isThesis: Boolean(body.isThesis),
-    });
-  }
   if (body.action === "setCourseActive") {
     if (typeof body.courseId !== "string") {
       throw new ScheduleError("Curso no válido.", 400);
     }
     return setCourseActive(identity, body.courseId, Boolean(body.active));
+  }
+  if (body.action === "setSchoolCoursesActive") {
+    if (typeof body.school !== "string") {
+      throw new ScheduleError("Escuela no válida.", 400);
+    }
+    return setSchoolCoursesActive(identity, body.school, Boolean(body.active));
   }
   if (body.action === "setAcademicTerm") {
     if (typeof body.academicTerm !== "string") {

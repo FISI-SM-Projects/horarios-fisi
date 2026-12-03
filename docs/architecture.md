@@ -73,7 +73,7 @@ The three roles and their permissions:
 | Role | Institutional Source | Can do |
 | --- | --- | --- |
 | `docente` | `DOCENTE` | Register their own availability and courses, submit their profile for review |
-| `direccion` | `DIRECTOR_ESCUELA`, `DEPARTAMENTO` | View all teacher profiles, approve them, flag them, and close/reopen the period |
+| `direccion` | `DEPARTAMENTO` | View all teacher profiles, approve them, flag them, configure the catalog, and close/reopen the period |
 | `admin` | `ADMIN` | Everything `direccion` can do, plus user management, schools, course catalog, and audit |
 
 ## Design decisions

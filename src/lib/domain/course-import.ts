@@ -5,7 +5,7 @@ export const validSchoolCodes: readonly SchoolCode[] = [
   "EPISW",
   "EPCC",
   "EPIA",
-  "Transversal",
+  "EEG",
 ] as const;
 
 export type ValidatedCourse = {

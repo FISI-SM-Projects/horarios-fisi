@@ -74,6 +74,15 @@ export default async function proxy(
     return response;
   }
 
+  if (
+    session.user.role === "direccion" &&
+    (pathname === "/teacher" || pathname.startsWith("/teacher/"))
+  ) {
+    const directionUrl = request.nextUrl.clone();
+    directionUrl.pathname = "/direction";
+    return NextResponse.redirect(directionUrl);
+  }
+
   return NextResponse.next();
 }
 

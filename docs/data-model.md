@@ -128,7 +128,7 @@ In the Faculty of Systems Engineering and Informatics (FISI - UNMSM), **Escuela*
      - `EPISW`: Escuela Profesional de Ingeniería de Software
      - `EPCC`: Escuela Profesional de Ciencia de la Computación
      - `EPIA`: Escuela Profesional de Ingeniería de Inteligencia Artificial
-     - `Transversal`: Common or transversal courses across engineering degrees
+     - `EEG`: Escuela de Estudios Generales (common courses across engineering degrees)
 2. **Departamento Académico (`department`)**:
    - Represents the faculty organization of professors and teachers.
    - Associated with authenticated users (`app_users.department`) and teacher profiles (`teacher_profiles.department`).
@@ -183,14 +183,14 @@ Official availability and schedule submission profile for each faculty member. A
 
 ### courses
 
-Official course catalog offered by the academic schools (`EPIS`, `EPISW`, `EPCC`, `EPIA`, `Transversal`). Managed by users with `admin` role.
+Official course catalog offered by the academic schools (`EPIS`, `EPISW`, `EPCC`, `EPIA`, `EEG`). Managed by users with `admin` or `direccion` role.
 
 | Column | Type | Constraints | Description |
 |---|---|---|---|
 | `id` | text | PK | Course slug identifier (e.g. `episw-desarrollo-de-software-i`) |
 | `code` | text | nullable | Curricular syllabus course code |
 | `name` | text | NOT NULL | Course title |
-| `school` | text | NOT NULL | Professional school offering the course (`EPIS`, `EPISW`, `EPCC`, `EPIA`, `Transversal`) |
+| `school` | text | NOT NULL | Professional school offering the course (`EPIS`, `EPISW`, `EPCC`, `EPIA`, `EEG`) |
 | `cycle` | int | nullable | Curricular semester cycle (1 to 10) |
 | `credits` | int | nullable | Academic credits |
 | `course_type` | text | nullable | Course classification (e.g. Obligatorio, Electivo) |

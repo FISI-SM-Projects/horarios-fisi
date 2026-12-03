@@ -16,8 +16,11 @@ import {
   getSchedulePayload,
   getSql,
   type SqlClient,
+  setAcademicTerm,
   setAvailability,
   setContract,
+  setCourseActive,
+  setSchoolCoursesActive,
   submitSchedule,
   syncInstitutionalUser,
   verifyScheduleSchema,
@@ -596,5 +599,107 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     expect(Array.isArray(payload.events)).toBe(true);
     expect(payload.canUseAdmin).toBe(true);
     expect(payload.canUseDirection).toBe(true);
+  });
+
+  it("allows direccion to update settings and bulk-suspend/reactivate courses by school with single audit event while preserving teacher selections", async () => {
+    const dirId = "u-dir-settings";
+    const teacherUid = "u-docente-keep";
+    await insertUser(dirId, "dir-settings@unmsm.edu.pe", "direccion");
+    await insertUser(teacherUid, "docente-keep@unmsm.edu.pe", "docente");
+    const teacherProfileId = await insertTeacher("t-docente-keep", {
+      email: "docente-keep@unmsm.edu.pe",
+    });
+
+    const dirIdentity = makeIdentity({
+      ldapUid: dirId,
+      email: "dir-settings@unmsm.edu.pe",
+      role: "direccion",
+    });
+    const docenteIdentity = makeIdentity({
+      ldapUid: teacherUid,
+      email: "docente-keep@unmsm.edu.pe",
+      role: "docente",
+    });
+
+    await sql.query(
+      `
+        insert into courses (id, code, name, school, active, is_thesis)
+        values
+          ('eeg-ino101', 'INO101', 'REDACCION I', 'EEG', true, false),
+          ('eeg-ino104', 'INO104', 'CALCULO I', 'EEG', true, false),
+          ('epis-alg101', 'ALG101', 'ALGORITMOS', 'EPIS', true, false)
+        on conflict (id) do update set school = excluded.school, active = true
+      `,
+    );
+
+    // Docente selects an EEG course before suspension
+    await addCourse(docenteIdentity, "eeg-ino101");
+
+    // Direccion updates academic term
+    const termPayload = await setAcademicTerm(dirIdentity, "2027-1");
+    expect(termPayload.settings.academicTerm).toBe("2027-1");
+
+    // Docente cannot suspend school courses
+    await expect(
+      setSchoolCoursesActive(docenteIdentity, "EEG", false),
+    ).rejects.toThrow("No tienes acceso Dirección.");
+
+    // Direccion suspends all EEG courses
+    const suspendedPayload = await setSchoolCoursesActive(
+      dirIdentity,
+      "EEG",
+      false,
+    );
+    const eegAfterSuspend = suspendedPayload.catalog.filter(
+      (c) => c.school === "EEG",
+    );
+    expect(eegAfterSuspend.length).toBeGreaterThanOrEqual(2);
+    expect(eegAfterSuspend.every((c) => c.active === false)).toBe(true);
+    const episAfterSuspend = suspendedPayload.catalog.find(
+      (c) => c.id === "epis-alg101",
+    );
+    expect(episAfterSuspend?.active).toBe(true);
+
+    // Teacher still retains previously selected EEG course
+    const teacherAfterSuspend = suspendedPayload.teachers.find(
+      (t) => t.id === teacherProfileId,
+    );
+    expect(
+      teacherAfterSuspend?.courses.some((c) => c.id === "eeg-ino101"),
+    ).toBe(true);
+
+    // Only one consolidated audit event was recorded for the bulk suspension
+    const bulkEvents = (await sql.query(
+      `
+        select event_type, metadata
+        from schedule_events
+        where event_type = 'catalog.school_courses_status_changed'
+      `,
+    )) as { event_type: string; metadata: Record<string, unknown> }[];
+    expect(bulkEvents.length).toBe(1);
+    expect(bulkEvents[0]?.metadata.school).toBe("EEG");
+    expect(bulkEvents[0]?.metadata.active).toBe(false);
+
+    // No individual catalog.course_status_changed events were emitted
+    const individualEvents = (await sql.query(
+      `
+        select id from schedule_events
+        where event_type = 'catalog.course_status_changed'
+      `,
+    )) as { id: string }[];
+    expect(individualEvents.length).toBe(0);
+
+    // Direccion can reactivate individual course and school
+    await setCourseActive(dirIdentity, "eeg-ino101", true);
+    const reactivatedPayload = await setSchoolCoursesActive(
+      dirIdentity,
+      "EEG",
+      true,
+    );
+    expect(
+      reactivatedPayload.catalog
+        .filter((c) => c.school === "EEG")
+        .every((c) => c.active === true),
+    ).toBe(true);
   });
 });

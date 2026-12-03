@@ -798,25 +798,22 @@ export function ScheduleApp({
     }
   };
 
-  const handleCreateCourse = async ({
-    isThesis,
-    name,
-    school: nextSchool,
-  }: {
-    isThesis: boolean;
-    name: string;
-    school: string;
-  }) => {
+  const handleSetSchoolCoursesActive = async (
+    schoolValue: string,
+    active: boolean,
+  ) => {
     const payload = await request({
-      action: "createCourse",
-      name,
-      school: nextSchool,
-      isThesis,
+      action: "setSchoolCoursesActive",
+      school: schoolValue,
+      active,
     });
     if (payload) {
-      toast.success("Curso guardado en el catálogo.");
+      toast.success(
+        active
+          ? `Cursos de ${schoolValue} reactivados.`
+          : `Cursos de ${schoolValue} suspendidos.`,
+      );
     }
-    return payload;
   };
 
   const handleSetCourseActive = async (
@@ -1037,7 +1034,7 @@ export function ScheduleApp({
       status={profile.status}
       userName={data.userName}
     >
-      {view === "configuracion" && canUseAdmin ? (
+      {view === "configuracion" && canUseDirection ? (
         <ConfigurationView
           academicTerm={academicTerm}
           approvedCount={approvedCount}
@@ -1045,15 +1042,14 @@ export function ScheduleApp({
           canClosePeriod={
             data.teachers.length > 0 && approvedCount === data.teachers.length
           }
-          onCreateCourse={handleCreateCourse}
           onImportCourses={handleImportCourses}
           onSetAcademicTerm={handleSetAcademicTerm}
           onSetCourseActive={handleSetCourseActive}
           onSetPeriodClosed={handleSetPeriodClosed}
+          onSetSchoolCoursesActive={handleSetSchoolCoursesActive}
           periodClosed={periodClosed}
           periodClosedAt={data.settings.periodClosedAt}
           saving={saving}
-          schools={schoolOptions}
           teacherCount={data.teachers.length}
         />
       ) : view === "usuarios" && canUseAdmin ? (
@@ -1431,30 +1427,45 @@ function AppSidebar({
         <SidebarGroup className="group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
           <SidebarGroupLabel>Trabajo</SidebarGroupLabel>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                className="group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:rounded-xl"
-                isActive={selectedView === "docente"}
-                render={<Link href="/teacher" />}
-                tooltip="Docente"
-              >
-                <CalendarClock />
-                <span>Docente</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            {canUseDirection ? (
+            {currentRole !== "direccion" ? (
               <SidebarMenuItem>
                 <SidebarMenuButton
                   className="group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:rounded-xl"
-                  isActive={selectedView === "direccion"}
-                  render={<Link href="/direction" />}
-                  tooltip="Dirección"
+                  isActive={selectedView === "docente"}
+                  render={<Link href="/teacher" />}
+                  tooltip="Docente"
                 >
-                  <Users />
-                  <span>Dirección</span>
+                  <CalendarClock />
+                  <span>Docente</span>
                 </SidebarMenuButton>
-                <SidebarMenuBadge>{pendingCount}</SidebarMenuBadge>
               </SidebarMenuItem>
+            ) : null}
+            {canUseDirection ? (
+              <>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:rounded-xl"
+                    isActive={selectedView === "direccion"}
+                    render={<Link href="/direction" />}
+                    tooltip="Dirección"
+                  >
+                    <Users />
+                    <span>Dirección</span>
+                  </SidebarMenuButton>
+                  <SidebarMenuBadge>{pendingCount}</SidebarMenuBadge>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:rounded-xl"
+                    isActive={selectedView === "configuracion"}
+                    render={<Link href="/direction/settings" />}
+                    tooltip="Configuración"
+                  >
+                    <Settings2 />
+                    <span>Configuración</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </>
             ) : null}
             {canUseAdmin ? (
               <>
@@ -1478,17 +1489,6 @@ function AppSidebar({
                   >
                     <History />
                     <span>Auditoría</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    className="group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:rounded-xl"
-                    isActive={selectedView === "configuracion"}
-                    render={<Link href="/direction/settings" />}
-                    tooltip="Configuración"
-                  >
-                    <Settings2 />
-                    <span>Configuración</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </>
@@ -2253,26 +2253,20 @@ function ConfigurationView({
   approvedCount,
   canClosePeriod,
   catalog,
-  onCreateCourse,
   onImportCourses,
   onSetAcademicTerm,
   onSetCourseActive,
   onSetPeriodClosed,
+  onSetSchoolCoursesActive,
   periodClosed,
   periodClosedAt,
   saving,
-  schools: schoolOptions,
   teacherCount,
 }: {
   academicTerm: string;
   approvedCount: number;
   canClosePeriod: boolean;
   catalog: Course[];
-  onCreateCourse: (input: {
-    isThesis: boolean;
-    name: string;
-    school: string;
-  }) => Promise<SchedulePayload | null>;
   onImportCourses: (input: {
     apply: boolean;
     files: Array<{ filename: string; content: string }>;
@@ -2280,17 +2274,14 @@ function ConfigurationView({
   onSetAcademicTerm: (academicTerm: string) => Promise<SchedulePayload | null>;
   onSetCourseActive: (courseId: string, active: boolean) => Promise<void>;
   onSetPeriodClosed: (closed: boolean) => Promise<SchedulePayload | null>;
+  onSetSchoolCoursesActive: (school: string, active: boolean) => Promise<void>;
   periodClosed: boolean;
   periodClosedAt?: string;
   saving: boolean;
-  schools: string[];
   teacherCount: number;
 }) {
   const [term, setTerm] = useState(academicTerm);
-  const [name, setName] = useState("");
-  const [school, setSchool] = useState(schoolOptions[0] ?? "");
-  const [customSchool, setCustomSchool] = useState("");
-  const [isThesis, setIsThesis] = useState(false);
+  const [bulkSchool, setBulkSchool] = useState("");
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogStatusFilter, setCatalogStatusFilter] =
     useState<CourseStatusFilter>("all");
@@ -2301,7 +2292,6 @@ function ConfigurationView({
   const [courseImportResult, setCourseImportResult] =
     useState<CourseImportResponse | null>(null);
   const [courseImportLoading, setCourseImportLoading] = useState(false);
-  const selectedSchool = customSchool.trim() || school;
   const activeCount = catalog.filter(
     (course) => course.active !== false,
   ).length;
@@ -2309,6 +2299,9 @@ function ConfigurationView({
   const catalogSchools = Array.from(
     new Set(catalog.map((course) => course.school)),
   ).sort((a, b) => a.localeCompare(b));
+  const selectedBulkSchool = catalogSchools.includes(bulkSchool)
+    ? bulkSchool
+    : (catalogSchools[0] ?? "");
   const filteredCatalog = filterCourses(catalog, {
     query: catalogQuery,
     schoolFilter: catalogSchoolFilter,
@@ -2325,12 +2318,6 @@ function ConfigurationView({
   };
 
   useEffect(() => {
-    if (!school && schoolOptions[0]) {
-      setSchool(schoolOptions[0]);
-    }
-  }, [school, schoolOptions]);
-
-  useEffect(() => {
     setTerm(academicTerm);
   }, [academicTerm]);
 
@@ -2341,24 +2328,6 @@ function ConfigurationView({
       return;
     }
     await onSetAcademicTerm(normalizedTerm);
-  };
-
-  const handleSubmit = async () => {
-    const normalizedName = name.trim();
-    if (normalizedName.length < 3 || selectedSchool.length < 3) {
-      toast.error("Completa curso y escuela.");
-      return;
-    }
-    const payload = await onCreateCourse({
-      isThesis,
-      name: normalizedName,
-      school: selectedSchool,
-    });
-    if (payload) {
-      setName("");
-      setCustomSchool("");
-      setIsThesis(false);
-    }
   };
 
   const handleCourseFilesChange = async (
@@ -2591,66 +2560,57 @@ function ConfigurationView({
                 ) : null}
               </Field>
               <Separator />
-              <div>
-                <h2 className="font-medium text-sm">Nuevo curso</h2>
-                <p className="text-muted-foreground text-xs">
-                  Disponible para selección docente.
-                </p>
-              </div>
-              <Field>
-                <FieldLabel>Escuela existente</FieldLabel>
-                <Select value={school} onValueChange={setSchool}>
-                  <SelectTrigger className="w-full">
+              <Field className="rounded-md border bg-muted/25 p-2">
+                <div>
+                  <FieldLabel>Suspensión masiva por escuela</FieldLabel>
+                  <FieldDescription>
+                    No afecta cursos ya elegidos por los docentes.
+                  </FieldDescription>
+                </div>
+                <Select
+                  disabled={catalogSchools.length === 0 || saving}
+                  value={selectedBulkSchool}
+                  onValueChange={setBulkSchool}
+                >
+                  <SelectTrigger className="w-full" size="sm">
                     <SelectValue placeholder="Selecciona escuela" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectLabel>Escuelas activas</SelectLabel>
-                      {schoolOptions.map((item) => (
-                        <SelectItem key={item} value={item}>
-                          {item}
+                      <SelectLabel>Escuelas del catálogo</SelectLabel>
+                      {catalogSchools.map((schoolName) => (
+                        <SelectItem key={schoolName} value={schoolName}>
+                          {schoolName}
                         </SelectItem>
                       ))}
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-              </Field>
-              <Field>
-                <FieldLabel>Nueva escuela</FieldLabel>
-                <Input
-                  onChange={(event) => setCustomSchool(event.target.value)}
-                  placeholder="Opcional"
-                  value={customSchool}
-                />
-                <FieldDescription>
-                  Si escribes aquí, se usará esta escuela.
-                </FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel>Nombre del curso</FieldLabel>
-                <Input
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Ej. Ingeniería de Software"
-                  value={name}
-                />
-              </Field>
-              <Field className="flex-row items-center justify-between rounded-md border bg-muted/25 p-2">
-                <div>
-                  <FieldLabel>Cuenta como Tesis</FieldLabel>
-                  <FieldDescription>
-                    No consume cupo de cursos.
-                  </FieldDescription>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    disabled={!selectedBulkSchool || saving}
+                    loading={saving}
+                    onClick={() =>
+                      onSetSchoolCoursesActive(selectedBulkSchool, false)
+                    }
+                    size="sm"
+                    variant="outline"
+                  >
+                    Suspender
+                  </Button>
+                  <Button
+                    disabled={!selectedBulkSchool || saving}
+                    loading={saving}
+                    onClick={() =>
+                      onSetSchoolCoursesActive(selectedBulkSchool, true)
+                    }
+                    size="sm"
+                    variant="outline"
+                  >
+                    Reactivar
+                  </Button>
                 </div>
-                <Switch checked={isThesis} onCheckedChange={setIsThesis} />
               </Field>
-              <Button
-                disabled={!name.trim() || !selectedSchool}
-                loading={saving}
-                onClick={handleSubmit}
-              >
-                <Plus data-icon="inline-start" />
-                Guardar curso
-              </Button>
             </div>
           </ScrollArea>
         </CardContent>
@@ -2762,7 +2722,7 @@ function CourseCatalogTable({
           <EmptyDescription>
             {filtersActive
               ? "Ajusta búsqueda, estado o escuela para ver más cursos."
-              : "Agrega el primer curso institucional."}
+              : "Importa un archivo CSV para poblar el catálogo."}
           </EmptyDescription>
         </EmptyHeader>
         {filtersActive ? (
@@ -3999,7 +3959,10 @@ function DirectorDetailTabs({
           teacher={selectedTeacher}
         />
       </TabsContent>
-      <TabsContent value="auditoria" className="min-h-0 overflow-hidden">
+      <TabsContent
+        value="auditoria"
+        className="flex min-h-0 flex-col overflow-hidden"
+      >
         <AuditTrailCard events={events} />
       </TabsContent>
     </Tabs>
@@ -4299,7 +4262,7 @@ function DirectorReviewCard({
 
 function AuditTrailCard({ events }: { events: ScheduleEvent[] }) {
   return (
-    <Card className="min-h-0 overflow-hidden">
+    <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <CardHeader className="border-b px-3 py-1.5">
         <CardTitle className="flex items-center gap-2 text-base">
           <History className="size-4 text-gold" />
@@ -4311,7 +4274,7 @@ function AuditTrailCard({ events }: { events: ScheduleEvent[] }) {
         {events.length ? (
           <ScrollArea scrollFade scrollbarGutter>
             <div className="grid gap-0.5 p-2">
-              {events.slice(0, 12).map((event) => (
+              {events.map((event) => (
                 <div
                   className="rounded-md border bg-muted/25 p-2 text-xs"
                   key={event.id}
@@ -5012,6 +4975,8 @@ function eventLabel(eventType: string) {
     "onboarding.completed": "Perfil configurado",
     "access.user_updated": "Acceso actualizado",
     "catalog.course_status_changed": "Estado de curso actualizado",
+    "catalog.school_courses_status_changed":
+      "Estado masivo de escuela actualizado",
     "catalog.course_upserted": "Curso guardado",
   };
   return labels[eventType] ?? eventType;
@@ -5056,6 +5021,13 @@ function eventSummary(event: ScheduleEvent) {
     const school =
       typeof event.metadata.school === "string" ? event.metadata.school : "";
     return [event.metadata.name, school].filter(Boolean).join(" · ");
+  }
+  if (
+    typeof event.metadata.affectedCount === "number" &&
+    typeof event.metadata.school === "string" &&
+    typeof event.metadata.active === "boolean"
+  ) {
+    return `${event.metadata.school} · ${event.metadata.affectedCount} curso(s) ${event.metadata.active ? "activados" : "suspendidos"}`;
   }
   if (typeof event.metadata.active === "boolean") {
     return event.metadata.active ? "Curso activo" : "Curso suspendido";

@@ -76,7 +76,7 @@ docker compose exec app node migrate.mjs
 Effective roles are determined based on the institutional roles issued by Keycloak (realm `aula-virtual-fisi-pregrado`, client `sagd-horario-docentes` with the required client role `ACCESS`) and are synchronized in `app_users`:
 
 - `docente`: assigned via `DOCENTE` institutional role. Allows for the registration of personal availability and courses.
-- `direccion`: assigned via `DIRECTOR_ESCUELA` or `DEPARTAMENTO` role. Enables the configuration of semesters, as well as the review and appoval of schedules.
+- `direccion`: assigned via `DEPARTAMENTO` role. Enables the configuration of semesters, course catalog, as well as the review and approval of schedules.
 - `admin`: assigned via `ADMIN` role. Provides full access to administration, user management, auditing, and system configuration.
 
 Institutional users and roles are managed centrally in Keycloak / OpenLDAP.

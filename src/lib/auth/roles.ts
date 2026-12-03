@@ -24,7 +24,7 @@ export function hasRequiredClientAccess(
  * Maps the array of institutional roles for HORARIOS_FISI into the local application AppRole
  * based on the strict hierarchy:
  * 1. ADMIN -> "admin"
- * 2. DIRECTOR_ESCUELA or DEPARTAMENTO -> "direccion"
+ * 2. DEPARTAMENTO -> "direccion"
  * 3. DOCENTE -> "docente"
  * If no supported role is found, returns null.
  */
@@ -41,10 +41,7 @@ export function resolveEffectiveRole(
     return "admin";
   }
 
-  if (
-    normalized.includes("DIRECTOR_ESCUELA") ||
-    normalized.includes("DEPARTAMENTO")
-  ) {
+  if (normalized.includes("DEPARTAMENTO")) {
     return "direccion";
   }
 
