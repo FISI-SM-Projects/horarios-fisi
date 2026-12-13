@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -12,25 +13,46 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
-      NEXT_PUBLIC_APP_URL: https://aulavirtualsistemas.unmsm.edu.pe/sagd-horario-docentes
-      KEYCLOAK_URL: http://localhost:8080/auth
-      KEYCLOAK_REALM: aula-virtual-fisi-pregrado-dev
-      KEYCLOAK_CLIENT_ID: sagd-horario-docentes
-      KEYCLOAK_CLIENT_SECRET: ci-test-keycloak-client-secret
-      AUTH_SESSION_SECRET: test_ci_auth_session_secret_fisi_32_chars
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v5
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Run checks
         run: bun run check
+  
+  docker-publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Extract short commit SHA
+        id: vars
+        run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args:
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_BASE_PATH=${{ vars.NEXT_PUBLIC_BASE_PATH }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/horarios-fisi:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/horarios-fisi:sha-${{ steps.vars.outputs.sha_short }}
+
