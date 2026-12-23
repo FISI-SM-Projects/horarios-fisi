@@ -19,6 +19,7 @@ type Counts = {
   availability_slots: number;
   schedule_events: number;
   invalid_availability: number;
+  invalid_contracts: number;
   invalid_teacher_courses: number;
   over_quota_teachers: number;
 };
@@ -92,6 +93,11 @@ const dataChecks: Check[] = [
     name: "data.valid_availability_grid",
     ok: counts.invalid_availability === 0,
     detail: counts.invalid_availability,
+  },
+  {
+    name: "data.valid_teacher_contracts",
+    ok: counts.invalid_contracts === 0,
+    detail: counts.invalid_contracts,
   },
   {
     name: "data.valid_teacher_course_refs",
@@ -281,6 +287,11 @@ async function readCounts(): Promise<Counts> {
       ) as invalid_availability,
       (
         select count(*)::int
+        from teacher_profiles
+        where contract not in ('full', 'partial20')
+      ) as invalid_contracts,
+      (
+        select count(*)::int
         from teacher_courses tc
         left join teacher_profiles tp on tp.id = tc.teacher_id
         left join courses c on c.id = tc.course_id
@@ -291,7 +302,6 @@ async function readCounts(): Promise<Counts> {
         from teacher_course_counts
         where (contract = 'full' and counted_courses > 3)
           or (contract = 'partial20' and counted_courses > 2)
-          or (contract = 'partial10' and counted_courses > 1)
       ) as over_quota_teachers
   `)) as Counts[];
   return rows[0];

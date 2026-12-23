@@ -169,7 +169,7 @@ Official availability and schedule submission profile for each faculty member. A
 | `ldap_uid` | text | UNIQUE, FK -> `app_users.ldap_uid`, ON DELETE SET NULL | Linked LDAP user |
 | `name` | text | NOT NULL | Full name of the teacher |
 | `email` | text | NOT NULL | Institutional email address |
-| `contract` | text | NOT NULL, CHECK (`full`, `partial20`, `partial10`) | Contract classification |
+| `contract` | text | NOT NULL, CHECK (`full`, `partial20`) | Contract classification |
 | `status` | text | NOT NULL, default `'borrador'`, CHECK | Profile status (see Lifecycle below) |
 | `review_note` | text | NOT NULL, default `''` | Observation note written by Direction when status is `'observado'` |
 | `submitted_at` | text | nullable | Submission timestamp string |
@@ -251,7 +251,7 @@ Simulation workspace for users with `admin` or `direccion` roles to test availab
 | `owner_user_id` | text | UNIQUE, FK -> `app_users.ldap_uid`, ON DELETE CASCADE | Owning administrator or director |
 | `name` | text | NOT NULL | Simulated teacher name |
 | `email` | text | NOT NULL | Simulated teacher email |
-| `contract` | text | NOT NULL, CHECK (`full`, `partial20`, `partial10`) | Simulated contract type |
+| `contract` | text | NOT NULL, CHECK (`full`, `partial20`) | Simulated contract type |
 | `status` | text | NOT NULL, default `'borrador'`, CHECK | Lifecycle status matching `teacher_profiles.status` |
 | `submitted_at` | text | nullable | Submission timestamp |
 | `created_at` | timestamptz | NOT NULL, default `now()` | Creation timestamp |
@@ -302,7 +302,6 @@ Defined in `src/lib/domain/schedule-data.ts`:
 |---|---|---|---|---|---|---|
 | Tiempo Completo (TC) | `full` | 40 | 8 | 4 | 5 | 3 |
 | Tiempo Parcial 20h (TP20) | `partial20` | 20 | 4 | 4 | 5 | 2 |
-| Tiempo Parcial 10h (TP10) | `partial10` | 12 | 4 | 4 | 3 | 1 |
 
 - Courses with `is_thesis = true` are exempt from the maximum course limit.
 

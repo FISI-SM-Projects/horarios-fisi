@@ -87,7 +87,7 @@ Institutional users and roles are managed centrally in Keycloak / OpenLDAP.
 - Just-In-Time (JIT) synchronization of user and faculty profiles upon login.
 - Secure, encrypted sessions managed via a Next.js BFF (Backend-for-Frontend) with proactive token renewal.
 - Registration of faculty availability by time slots.
-- Rule validation based on contract type (full-time, part-time 20h, and part-time 10h).
+- Rule validation based on contract type (full-time 40h and part-time 20h).
 - Catalog of schools and courses, editable via the administration interface.
 - Course search and filtering by school and status.
 - Administrative view for reviewing faculty availability.

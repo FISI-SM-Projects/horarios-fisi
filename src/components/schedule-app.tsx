@@ -5035,7 +5035,12 @@ function eventSummary(event: ScheduleEvent) {
     return event.metadata.active ? "Curso activo" : "Curso suspendido";
   }
   if (typeof event.metadata.contract === "string") {
-    return contractRules[event.metadata.contract as ContractKey]?.label;
+    if (event.metadata.contract in contractRules) {
+      return contractRules[event.metadata.contract as ContractKey].label;
+    }
+    return event.metadata.contract === "partial10"
+      ? "Tiempo parcial 10 h (histórico)"
+      : event.metadata.contract;
   }
   if (typeof event.metadata.slots === "number") {
     return `${event.metadata.slots} bloques marcados`;
