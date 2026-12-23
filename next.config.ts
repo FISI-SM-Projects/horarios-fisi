@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const basePath = "/sagd-horario-docentes";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/sagd-horario-docentes";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["aulavirtual.local"],
