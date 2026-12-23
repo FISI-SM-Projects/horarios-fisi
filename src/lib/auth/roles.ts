@@ -53,10 +53,10 @@ export function resolveEffectiveRole(
 }
 
 /**
- * Checks whether the institutional roles qualify for access to Horarios FISI,
+ * Checks whether the institutional roles qualify for access to Disponibilidad Docente FISI - UNMSM,
  * optionally verifying the client-level ACCESS role in Keycloak.
  */
-export function canAccessHorariosFisi(
+export function canAccessSystem(
   institutionalRoles: string[] = [],
   clientRoles?: string[],
 ): boolean {

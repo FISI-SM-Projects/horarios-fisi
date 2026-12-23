@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
-  canAccessHorariosFisi,
+  canAccessSystem,
   hasRequiredClientAccess,
   isAppRole,
   resolveEffectiveRole,
@@ -75,21 +75,21 @@ describe("resolveEffectiveRole", () => {
   });
 });
 
-describe("canAccessHorariosFisi", () => {
+describe("canAccessSystem", () => {
   it("returns true for authorized roles and false for unsupported", () => {
-    expect(canAccessHorariosFisi(["DOCENTE"])).toBe(true);
-    expect(canAccessHorariosFisi(["ADMIN"])).toBe(true);
-    expect(canAccessHorariosFisi(["ALUMNO"])).toBe(false);
-    expect(canAccessHorariosFisi([])).toBe(false);
+    expect(canAccessSystem(["DOCENTE"])).toBe(true);
+    expect(canAccessSystem(["ADMIN"])).toBe(true);
+    expect(canAccessSystem(["ALUMNO"])).toBe(false);
+    expect(canAccessSystem([])).toBe(false);
   });
 
   it("evaluates both institutional roles and client roles when provided", () => {
-    expect(canAccessHorariosFisi(["DOCENTE"], ["ACCESS"])).toBe(true);
-    expect(canAccessHorariosFisi(["ADMIN"], ["ACCESS"])).toBe(true);
-    expect(canAccessHorariosFisi(["DEPARTAMENTO"], ["ACCESS"])).toBe(true);
-    expect(canAccessHorariosFisi(["DIRECTOR_ESCUELA"], ["ACCESS"])).toBe(false);
-    expect(canAccessHorariosFisi(["DOCENTE"], [])).toBe(false);
-    expect(canAccessHorariosFisi(["DOCENTE"], ["other_role"])).toBe(false);
-    expect(canAccessHorariosFisi(["ALUMNO"], ["ACCESS"])).toBe(false);
+    expect(canAccessSystem(["DOCENTE"], ["ACCESS"])).toBe(true);
+    expect(canAccessSystem(["ADMIN"], ["ACCESS"])).toBe(true);
+    expect(canAccessSystem(["DEPARTAMENTO"], ["ACCESS"])).toBe(true);
+    expect(canAccessSystem(["DIRECTOR_ESCUELA"], ["ACCESS"])).toBe(false);
+    expect(canAccessSystem(["DOCENTE"], [])).toBe(false);
+    expect(canAccessSystem(["DOCENTE"], ["other_role"])).toBe(false);
+    expect(canAccessSystem(["ALUMNO"], ["ACCESS"])).toBe(false);
   });
 });

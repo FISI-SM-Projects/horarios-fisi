@@ -1,6 +1,6 @@
 # Guía de Troubleshooting en Producción
 
-Este documento recopila los problemas más frecuentes al desplegar **Horarios FISI** con Docker Compose junto a Keycloak y PostgreSQL, junto con los comandos de diagnóstico y sus soluciones.
+Este documento recopila los problemas más frecuentes al desplegar **Disponibilidad Docente FISI - UNMSM** con Docker Compose junto a Keycloak y PostgreSQL, junto con los comandos de diagnóstico y sus soluciones.
 
 ---
 

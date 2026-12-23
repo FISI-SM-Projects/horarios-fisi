@@ -1,4 +1,4 @@
-# Horarios FISI
+# Disponibilidad Docente FISI - UNMSM
 
 Open-source app for recording teacher availability, validating rules by contract type, and enabling administrative review with PDF/XLSX export.
 
