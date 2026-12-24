@@ -48,13 +48,13 @@ let sql: SqlClient;
 async function insertTeacher(
   id: string,
   overrides: {
-    contract?: "full" | "partial20" | "partial10";
+    contract?: "full" | "partial20";
     status?: "borrador" | "enviado" | "aprobado" | "observado";
     department?: string;
     email?: string;
   } = {},
 ) {
-  const contract = overrides.contract ?? "partial10";
+  const contract = overrides.contract ?? "partial20";
   const status = overrides.status ?? "borrador";
   const department = overrides.department ?? "SW";
   const email = overrides.email ?? `${id}@unmsm.edu.pe`;
@@ -104,13 +104,15 @@ async function insertUser(
 }
 
 // ---------------------------------------------------------------------------
-// Helper: build a complete set of availability slots that satisfies partial10
-// rules (3 days × 4 consecutive hours = 12 hours, 3 block-days).
+// Helper: build a complete set of availability slots that satisfies partial20
+// rules (5 days × 4 consecutive hours = 20 hours, 5 block-days).
 // ---------------------------------------------------------------------------
-function partial10Slots() {
+function partial20Slots() {
   return seedSlots({
     lunes: [8, 9, 10, 11],
+    martes: [8, 9, 10, 11],
     miercoles: [8, 9, 10, 11],
+    jueves: [14, 15, 16, 17],
     viernes: [14, 15, 16, 17],
   });
 }
@@ -170,6 +172,15 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     for (const [flag, value] of flags) {
       expect({ flag, value }).toMatchObject({ flag, value: true });
     }
+  });
+
+  it("teacher_profiles rejects removed partial10 contract via CHECK constraint", async () => {
+    await expect(
+      sql.query(
+        `insert into teacher_profiles (id, name, email, contract, status, review_note, department)
+         values ('t-invalid-contract', 'Invalid', 'invalid@unmsm.edu.pe', 'partial10', 'borrador', '', 'SW')`,
+      ),
+    ).rejects.toThrow();
   });
 
   it("syncInstitutionalUser creates an app_users row", async () => {
@@ -263,7 +274,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       ldapUid: "u-avail-test",
       email: `${teacherId}@unmsm.edu.pe`,
     });
-    await setAvailability(identity, partial10Slots());
+    await setAvailability(identity, partial20Slots());
     const rows = (await sql.query(
       "select status from teacher_profiles where id = $1",
       [teacherId],
@@ -327,7 +338,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     await insertCourse("c-happy-alg", "Algoritmos", "Ing. de Sistemas");
     await insertTeacher(teacherId, {
       email: userEmail,
-      contract: "partial10",
+      contract: "partial20",
       status: "borrador",
     });
     await sql.query("update teacher_profiles set ldap_uid = $1 where id = $2", [
@@ -338,7 +349,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       ldapUid: "u-happy-path",
       email: userEmail,
     });
-    await setAvailability(identity, partial10Slots());
+    await setAvailability(identity, partial20Slots());
     await addCourse(identity, "c-happy-alg");
     await submitSchedule(identity);
     const statusRows = (await sql.query(
@@ -363,7 +374,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     await insertCourse("c-approve-alg", "Algoritmos", "Ing. de Sistemas");
     await insertTeacher(teacherId, {
       email: userEmail,
-      contract: "partial10",
+      contract: "partial20",
       status: "borrador",
     });
     await sql.query(
@@ -374,7 +385,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       ldapUid: "u-approve-docente",
       email: userEmail,
     });
-    await setAvailability(teacherIdentity, partial10Slots());
+    await setAvailability(teacherIdentity, partial20Slots());
     await addCourse(teacherIdentity, "c-approve-alg");
     await submitSchedule(teacherIdentity);
     const directorIdentity = makeIdentity({
@@ -403,7 +414,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     await insertUser(directorId, "director-borrador@unmsm.edu.pe", "admin");
     await insertTeacher(teacherId, {
       email: userEmail,
-      contract: "partial10",
+      contract: "partial20",
       status: "borrador",
       department: "SW",
     });
@@ -430,7 +441,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     await insertCourse("c-repeat-alg", "Algoritmos", "Ing. de Sistemas");
     await insertTeacher(teacherId, {
       email: userEmail,
-      contract: "partial10",
+      contract: "partial20",
       status: "borrador",
       department: "SW",
     });
@@ -442,7 +453,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       ldapUid: "u-repeat-docente",
       email: userEmail,
     });
-    await setAvailability(teacherIdentity, partial10Slots());
+    await setAvailability(teacherIdentity, partial20Slots());
     await addCourse(teacherIdentity, "c-repeat-alg");
     await submitSchedule(teacherIdentity);
     const directorIdentity = makeIdentity({
@@ -461,7 +472,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     expect(eventRows.length).toBe(1);
   });
 
-  it("addCourse allows assigning multiple courses beyond previous partial10 limit", async () => {
+  it("addCourse allows assigning multiple courses beyond previous contract limit", async () => {
     const teacherId = "t-limit";
     const userEmail = `${teacherId}@unmsm.edu.pe`;
     await insertUser("u-limit", userEmail, "docente");
@@ -469,7 +480,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     await insertCourse("c-limit-b", "Curso B", "Ing. de Sistemas");
     await insertTeacher(teacherId, {
       email: userEmail,
-      contract: "partial10",
+      contract: "partial20",
       status: "borrador",
     });
     await sql.query("update teacher_profiles set ldap_uid = $1 where id = $2", [
@@ -522,7 +533,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     await insertUser("u-period-gate", userEmail, "docente");
     await insertTeacher(teacherId, {
       email: userEmail,
-      contract: "partial10",
+      contract: "partial20",
       status: "borrador",
     });
     await sql.query("update teacher_profiles set ldap_uid = $1 where id = $2", [
@@ -538,7 +549,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
       ldapUid: "u-period-gate",
       email: userEmail,
     });
-    await expect(setAvailability(identity, partial10Slots())).rejects.toThrow(
+    await expect(setAvailability(identity, partial20Slots())).rejects.toThrow(
       "El periodo académico está cerrado.",
     );
     await expect(submitSchedule(identity)).rejects.toThrow(
@@ -550,7 +561,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     );
     // setAvailability should now succeed without throwing
     await expect(
-      setAvailability(identity, partial10Slots()),
+      setAvailability(identity, partial20Slots()),
     ).resolves.toBeDefined();
   });
 
@@ -562,7 +573,7 @@ describeDb("schedule-db (DB-backed characterization)", () => {
     const teacherId = "t-payload-docente";
     const userEmail = `${teacherId}@unmsm.edu.pe`;
     await insertUser("u-payload-docente", userEmail, "docente");
-    await insertTeacher(teacherId, { email: userEmail, contract: "partial10" });
+    await insertTeacher(teacherId, { email: userEmail, contract: "partial20" });
     await sql.query("update teacher_profiles set ldap_uid = $1 where id = $2", [
       "u-payload-docente",
       teacherId,

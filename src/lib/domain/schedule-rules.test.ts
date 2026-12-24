@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  contractRules,
   courseCatalog,
   seedSlots,
   type TeacherProfile,
@@ -23,6 +24,10 @@ function profile(
 }
 
 describe("schedule rules", () => {
+  test("exposes only full (40h) and partial20 (20h) contracts", () => {
+    expect(Object.keys(contractRules)).toEqual(["full", "partial20"]);
+  });
+
   test("marks a complete full-time schedule as valid", () => {
     const validation = validateTeacherRules(
       profile({
@@ -90,11 +95,13 @@ describe("schedule rules", () => {
   test("does not count thesis toward non-thesis course requirement", () => {
     const validation = validateTeacherRules(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[3], courseCatalog[9]],
         availability: seedSlots({
           lunes: [8, 9, 10, 11],
+          martes: [8, 9, 10, 11],
           miercoles: [8, 9, 10, 11],
+          jueves: [14, 15, 16, 17],
           viernes: [14, 15, 16, 17],
         }),
       }),
@@ -107,11 +114,13 @@ describe("schedule rules", () => {
   test("requires at least one non-thesis course for completion", () => {
     const validation = validateTeacherRules(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[9]],
         availability: seedSlots({
           lunes: [8, 9, 10, 11],
+          martes: [8, 9, 10, 11],
           miercoles: [8, 9, 10, 11],
+          jueves: [14, 15, 16, 17],
           viernes: [14, 15, 16, 17],
         }),
       }),
@@ -119,17 +128,19 @@ describe("schedule rules", () => {
 
     expect(validation.countedCourses).toBe(0);
     expect(validation.complete).toBe(false);
-    expect(completionForRules({ contract: "partial10" }, validation)).toBe(90);
+    expect(completionForRules({ contract: "partial20" }, validation)).toBe(90);
   });
 
   test("marks schedule complete with more than previous contract course count", () => {
     const validation = validateTeacherRules(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[0], courseCatalog[1], courseCatalog[2]],
         availability: seedSlots({
           lunes: [8, 9, 10, 11],
+          martes: [8, 9, 10, 11],
           miercoles: [8, 9, 10, 11],
+          jueves: [14, 15, 16, 17],
           viernes: [14, 15, 16, 17],
         }),
       }),
@@ -137,29 +148,31 @@ describe("schedule rules", () => {
 
     expect(validation.countedCourses).toBe(3);
     expect(validation.complete).toBe(true);
-    expect(completionForRules({ contract: "partial10" }, validation)).toBe(100);
+    expect(completionForRules({ contract: "partial20" }, validation)).toBe(100);
   });
 
   test("caps visual completion at 100", () => {
     const validation = validateTeacherRules(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[3]],
         availability: seedSlots({
           lunes: [8, 9, 10, 11, 14, 15, 16, 17],
           martes: [8, 9, 10, 11],
           miercoles: [8, 9, 10, 11],
+          jueves: [8, 9, 10, 11],
+          viernes: [8, 9, 10, 11],
         }),
       }),
     );
 
-    expect(completionForRules({ contract: "partial10" }, validation)).toBe(100);
+    expect(completionForRules({ contract: "partial20" }, validation)).toBe(100);
   });
 
   test("allows non-thesis courses without upper limit", () => {
     const assignment = courseAssignmentState(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[0], courseCatalog[1], courseCatalog[2]],
         availability: [],
       }),
@@ -176,7 +189,7 @@ describe("schedule rules", () => {
   test("allows thesis courses after the contract quota", () => {
     const assignment = courseAssignmentState(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[0]],
         availability: [],
       }),
@@ -209,35 +222,39 @@ describe("schedule rules", () => {
   test("rejects shifted 4-hour blocks such as 9-13 and 12-16", () => {
     const validation = validateTeacherRules(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[0]],
         availability: seedSlots({
           lunes: [9, 10, 11, 12],
           martes: [12, 13, 14, 15],
           miercoles: [8, 9, 10, 11],
+          jueves: [14, 15, 16, 17],
+          viernes: [18, 19, 20, 21],
         }),
       }),
     );
 
-    expect(validation.selectedHours).toBe(12);
-    expect(validation.blockDays).toBe(1);
+    expect(validation.selectedHours).toBe(20);
+    expect(validation.blockDays).toBe(3);
     expect(validation.complete).toBe(false);
   });
 
   test("rejects incomplete blocks even within allowed ranges", () => {
     const validation = validateTeacherRules(
       profile({
-        contract: "partial10",
+        contract: "partial20",
         courses: [courseCatalog[0]],
         availability: seedSlots({
           lunes: [8, 9, 10, 11],
           martes: [14, 15, 16],
           miercoles: [18, 19, 20, 21],
+          jueves: [8, 9, 10, 11],
+          viernes: [14, 15, 16, 17],
         }),
       }),
     );
 
-    expect(validation.blockDays).toBe(2);
+    expect(validation.blockDays).toBe(4);
     expect(validation.complete).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ export type DayKey =
   | "viernes"
   | "sabado";
 
-export type ContractKey = "full" | "partial20" | "partial10";
+export type ContractKey = "full" | "partial20";
 
 export type Course = {
   id: string;
@@ -101,15 +101,6 @@ export const contractRules: Record<
     requiredDailyBlockCount: 1,
     requiredBlockDays: 5,
     text: "4 horas diarias en bloques de 4 horas.",
-  },
-  partial10: {
-    label: "Tiempo parcial 10 h",
-    short: "TP 10",
-    requiredHours: 12,
-    requiredDailyHours: 4,
-    requiredDailyBlockCount: 1,
-    requiredBlockDays: 3,
-    text: "4 horas en 3 días de la semana.",
   },
 };
 
@@ -258,7 +249,7 @@ export const seedTeachers: TeacherProfile[] = [
     id: "carlos-ramos",
     name: "Carlos Ramos",
     email: "carlos.ramos@unmsm.edu.pe",
-    contract: "partial10",
+    contract: "partial20",
     status: "observado",
     submittedAt: "03 Jun 2026, 16:40",
     courses: [courseCatalog[3]],

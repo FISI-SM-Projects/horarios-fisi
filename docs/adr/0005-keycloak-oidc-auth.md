@@ -13,7 +13,7 @@ Migrate authentication from `av-auth-microservice` to **Keycloak 26.8.2** using 
    - User identifiers (bare username or `@unmsm.edu.pe` email) are normalized to the LDAP username before requesting `grant_type=password`.
 
 2. **Client Access & Hierarchical Role Resolution (`src/lib/auth/roles.ts`)**:
-   - Access to Horarios FISI requires both the client role `ACCESS` inside `resource_access["sagd-horario-docentes"].roles` and a supported institutional role in `roles` / `realm_access.roles`:
+   - Access to Disponibilidad Docente FISI - UNMSM requires both the client role `ACCESS` inside `resource_access["sagd-horario-docentes"].roles` and a supported institutional role in `roles` / `realm_access.roles`:
      - `ADMIN` $\rightarrow$ `admin`
      - `DEPARTAMENTO` $\rightarrow$ `direccion` (previously also `DIRECTOR_ESCUELA`)
      - `DOCENTE` $\rightarrow$ `docente`

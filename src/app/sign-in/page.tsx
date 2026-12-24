@@ -64,10 +64,10 @@ export default function SignInPage() {
             />
             <div className="min-w-0">
               <p className="text-gold text-xs font-semibold uppercase tracking-[0.18em]">
-                UNMSM
+                FISI - UNMSM
               </p>
-              <h1 className="truncate font-serif text-3xl font-semibold">
-                Horarios FISI
+              <h1 className="font-serif text-2xl font-semibold leading-tight">
+                Disponibilidad Docente
               </h1>
             </div>
           </div>

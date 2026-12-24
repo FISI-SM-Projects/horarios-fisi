@@ -19,10 +19,10 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL ||
       "https://aulavirtualsistemas.unmsm.edu.pe/sagd-horario-docentes",
   ),
-  applicationName: "Horarios FISI",
+  applicationName: "Disponibilidad Docente FISI - UNMSM",
   title: {
-    default: "Horarios FISI | UNMSM",
-    template: "%s | Horarios FISI",
+    default: "Disponibilidad Docente FISI - UNMSM",
+    template: "%s | Disponibilidad Docente FISI - UNMSM",
   },
   description:
     "Sistema institucional para registrar y revisar la disponibilidad docente de la Facultad de Ingeniería de Sistemas e Informática de la UNMSM.",
@@ -30,11 +30,11 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "Horarios FISI | UNMSM",
+    title: "Disponibilidad Docente FISI - UNMSM",
     description:
       "Registro y revisión de disponibilidad docente para el semestre académico vigente.",
     url: "/",
-    siteName: "Horarios FISI",
+    siteName: "Disponibilidad Docente FISI - UNMSM",
     locale: "es_PE",
     type: "website",
     images: [
@@ -42,13 +42,13 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Horarios FISI UNMSM",
+        alt: "Disponibilidad Docente FISI - UNMSM",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Horarios FISI | UNMSM",
+    title: "Disponibilidad Docente FISI - UNMSM",
     description:
       "Disponibilidad docente y revisión académica para la FISI UNMSM.",
     images: ["/opengraph-image"],

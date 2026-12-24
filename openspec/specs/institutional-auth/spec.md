@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Proporciona autenticación institucional centralizada a través de **Keycloak 26.8.2** integrado con el directorio **OpenLDAP** de la FISI - UNMSM, gestionando sesiones seguras mediante el patrón BFF (Backend-For-Frontend) en Next.js, validación de acceso basada en roles de cliente OIDC (`sagd-horario-docentes:ACCESS`), resolución jerárquica de roles de aplicación y sincronización Just-In-Time de usuarios para el sistema Horarios FISI.
+Proporciona autenticación institucional centralizada a través de **Keycloak 26.8.2** integrado con el directorio **OpenLDAP** de la FISI - UNMSM, gestionando sesiones seguras mediante el patrón BFF (Backend-For-Frontend) en Next.js, validación de acceso basada en roles de cliente OIDC (`sagd-horario-docentes:ACCESS`), resolución jerárquica de roles de aplicación y sincronización Just-In-Time de usuarios para el sistema Disponibilidad Docente FISI - UNMSM.
 
 ## Requirements
 

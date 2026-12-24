@@ -72,9 +72,11 @@ export default function Image() {
                   letterSpacing: 5,
                 }}
               >
-                UNMSM
+                FISI - UNMSM
               </div>
-              <div style={{ fontSize: 34, fontWeight: 700 }}>Horarios</div>
+              <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>
+                Disponibilidad Docente
+              </div>
             </div>
           </div>
           <div

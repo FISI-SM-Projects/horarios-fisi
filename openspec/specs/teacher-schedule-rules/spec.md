@@ -7,10 +7,10 @@ Define las reglas de validación de disponibilidad y asignación de cursos para 
 ## Requirements
 
 ### Requirement: Unrestricted Maximum Course Assignment Across Contracts
-El sistema SHALL permitir asignar cualquier cantidad de cursos (regulares y de Tesis) a un docente o sandbox, independientemente de su tipo de contrato (`full`, `partial20`, `partial10`), impidiendo únicamente la asignación duplicada del mismo curso.
+El sistema SHALL permitir asignar cualquier cantidad de cursos (regulares y de Tesis) a un docente o sandbox, independientemente de su tipo de contrato (`full`, `partial20`), impidiendo únicamente la asignación duplicada del mismo curso.
 
 #### Scenario: Assigning multiple non-thesis courses on any contract
-- **WHEN** un docente o director intenta asignar múltiples cursos distintos de Tesis a un perfil con contrato `full`, `partial20` o `partial10`
+- **WHEN** un docente o director intenta asignar múltiples cursos distintos de Tesis a un perfil con contrato `full` o `partial20`
 - **THEN** el sistema acepta todas las asignaciones sin bloquear por cuota máxima
 
 #### Scenario: Rejecting duplicate course assignment

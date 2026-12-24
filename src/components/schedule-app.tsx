@@ -1334,8 +1334,8 @@ function ScheduleFrame({
                   <ChevronRight className="size-3" />
                   <span className="truncate">{routeLabel(selectedView)}</span>
                 </div>
-                <h1 className="truncate font-serif text-lg font-semibold md:text-xl">
-                  Horarios UNMSM
+                <h1 className="truncate font-serif text-base font-semibold md:text-lg">
+                  Disponibilidad Docente FISI - UNMSM
                 </h1>
               </div>
             </div>
@@ -1403,10 +1403,10 @@ function AppSidebar({
           <GraduationCap className="hidden size-4 text-gold group-data-[collapsible=icon]:block" />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <p className="text-gold text-[11px] font-semibold uppercase tracking-[0.18em]">
-              UNMSM
+              FISI - UNMSM
             </p>
-            <p className="truncate font-serif font-semibold text-lg">
-              Horarios
+            <p className="font-serif font-semibold text-base leading-tight">
+              Disponibilidad Docente
             </p>
           </div>
         </div>
@@ -1647,7 +1647,9 @@ function AppError({ error, onRetry }: { error: string; onRetry: () => void }) {
     <main className="flex h-screen items-center justify-center bg-background p-6 text-foreground">
       <Alert variant="error" className="max-w-lg">
         <AlertCircle />
-        <AlertTitle>No se pudo abrir Horarios UNMSM</AlertTitle>
+        <AlertTitle>
+          No se pudo abrir Disponibilidad Docente FISI - UNMSM
+        </AlertTitle>
         <AlertDescription>{error}</AlertDescription>
         <AlertAction>
           <Button onClick={onRetry}>Reintentar</Button>
@@ -1704,10 +1706,10 @@ function OnboardingView({
             />
             <div className="min-w-0">
               <p className="text-gold text-xs font-semibold uppercase tracking-[0.18em]">
-                UNMSM
+                FISI - UNMSM
               </p>
-              <p className="truncate font-serif text-2xl font-semibold">
-                Horarios FISI
+              <p className="font-serif text-xl font-semibold leading-tight">
+                Disponibilidad Docente
               </p>
             </div>
           </div>
@@ -5033,7 +5035,12 @@ function eventSummary(event: ScheduleEvent) {
     return event.metadata.active ? "Curso activo" : "Curso suspendido";
   }
   if (typeof event.metadata.contract === "string") {
-    return contractRules[event.metadata.contract as ContractKey]?.label;
+    if (event.metadata.contract in contractRules) {
+      return contractRules[event.metadata.contract as ContractKey].label;
+    }
+    return event.metadata.contract === "partial10"
+      ? "Tiempo parcial 10 h (histórico)"
+      : event.metadata.contract;
   }
   if (typeof event.metadata.slots === "number") {
     return `${event.metadata.slots} bloques marcados`;
@@ -5707,10 +5714,10 @@ export function SignedOutShell() {
             />
             <div className="min-w-0">
               <p className="text-gold text-xs font-semibold uppercase tracking-[0.18em]">
-                UNMSM
+                FISI - UNMSM
               </p>
-              <h1 className="truncate font-serif text-3xl font-semibold">
-                Horarios FISI
+              <h1 className="font-serif text-2xl font-semibold leading-tight">
+                Disponibilidad Docente
               </h1>
             </div>
           </div>

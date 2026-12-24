@@ -242,7 +242,7 @@ export async function ensureScheduleSchema() {
       ldap_uid text unique references app_users(ldap_uid) on delete set null,
       name text not null,
       email text not null,
-      contract text not null check (contract in ('full', 'partial20', 'partial10')),
+      contract text not null check (contract in ('full', 'partial20')),
       status text not null default 'borrador',
       review_note text not null default '',
       submitted_at text,
@@ -299,7 +299,7 @@ export async function ensureScheduleSchema() {
       owner_user_id text not null unique references app_users(ldap_uid) on delete cascade,
       name text not null,
       email text not null,
-      contract text not null check (contract in ('full', 'partial20', 'partial10')),
+      contract text not null check (contract in ('full', 'partial20')),
       status text not null default 'borrador' check (status in ('enviado', 'borrador', 'observado', 'aprobado', 'solicitud_reapertura')),
       submitted_at text,
       created_at timestamptz not null default now(),
@@ -432,6 +432,44 @@ export async function ensureScheduleSchema() {
   await sql.query(
     "alter table teacher_sandboxes add constraint teacher_sandboxes_status_check check (status in ('enviado', 'borrador', 'observado', 'aprobado', 'solicitud_reapertura'))",
   );
+  await sql.query(`
+    update teacher_profiles
+    set contract = 'partial20',
+        status = case
+          when status in ('enviado', 'aprobado', 'solicitud_reapertura') then 'borrador'
+          else status
+        end,
+        submitted_at = case
+          when status in ('enviado', 'aprobado', 'solicitud_reapertura') then null
+          else submitted_at
+        end,
+        approved_at = case
+          when status in ('enviado', 'aprobado', 'solicitud_reapertura') then null
+          else approved_at
+        end,
+        updated_at = now()
+    where contract = 'partial10'
+  `);
+  await sql.query(
+    "alter table teacher_profiles drop constraint if exists teacher_profiles_contract_check",
+  );
+  await sql.query(
+    "alter table teacher_profiles add constraint teacher_profiles_contract_check check (contract in ('full', 'partial20'))",
+  );
+  await sql.query(`
+    update teacher_sandboxes
+    set contract = 'partial20',
+        status = 'borrador',
+        submitted_at = null,
+        updated_at = now()
+    where contract = 'partial10'
+  `);
+  await sql.query(
+    "alter table teacher_sandboxes drop constraint if exists teacher_sandboxes_contract_check",
+  );
+  await sql.query(
+    "alter table teacher_sandboxes add constraint teacher_sandboxes_contract_check check (contract in ('full', 'partial20'))",
+  );
   await sql.query(
     "alter table courses add column if not exists active boolean not null default true",
   );
@@ -481,6 +519,13 @@ export async function verifyScheduleSchema() {
       limit 1
     `,
   )) as { definition: string }[];
+  const contractConstraints = (await sql.query(
+    `
+      select conname, pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conname in ('teacher_profiles_contract_check', 'teacher_sandboxes_contract_check')
+    `,
+  )) as { conname: string; definition: string }[];
   const appUserConstraints = (await sql.query(
     `
       select pg_get_constraintdef(oid) as definition
@@ -508,6 +553,17 @@ export async function verifyScheduleSchema() {
   );
   const settingKeys = new Set(settings.map((row) => row.key));
   const statusConstraint = teacherConstraints[0]?.definition ?? "";
+  const contractConstraintMap = new Map(
+    contractConstraints.map((row) => [row.conname, row.definition]),
+  );
+  const teacherContractDef =
+    contractConstraintMap.get("teacher_profiles_contract_check") ?? "";
+  const sandboxContractDef =
+    contractConstraintMap.get("teacher_sandboxes_contract_check") ?? "";
+  const isValidContractConstraint = (definition: string) =>
+    definition.includes("full") &&
+    definition.includes("partial20") &&
+    !definition.includes("partial10");
   const roleConstraint = appUserConstraints[0]?.definition ?? "";
   const sandboxTableNames = new Set(sandboxTables.map((row) => row.table_name));
   return {
@@ -524,6 +580,9 @@ export async function verifyScheduleSchema() {
     reviewNoteColumn: teacherColumnNames.has("review_note"),
     submittedAtColumn: teacherColumnNames.has("submitted_at"),
     statusAllowsApproved: statusConstraint.includes("aprobado"),
+    contractRestrictsToFullAndPartial20:
+      isValidContractConstraint(teacherContractDef) &&
+      isValidContractConstraint(sandboxContractDef),
     academicTermSetting: settingKeys.has("academic_term"),
     periodClosedSetting: settingKeys.has("period_closed"),
     teacherSandboxTables:
